@@ -1,0 +1,12 @@
+@if (liveGameBarService.showBar()) {
+  <a class="live-game-bar" [routerLink]="liveGameBarService.gameUrl()" aria-label="Live game in progress, open the game page">
+    <span class="live-tag"><span class="live-dot"></span>LIVE</span>
+    @for (liveGame of liveGameBarService.liveGames(); track liveGame.slot) {
+      <span class="live-game">
+        <span class="game-label">{{ liveGame.label }}</span>
+        <span class="teams">{{ liveGame.teams }}</span>
+        <span class="time">{{ liveGame.time }}</span>
+      </span>
+    }
+  </a>
+}

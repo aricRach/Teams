@@ -10,13 +10,15 @@ import {PlayersService} from '../players/players.service';
 import {MenuAction} from 'ui';
 import {AdminControlService} from '../user/admin-control.service';
 import {LiveMatchResumeService} from '../live-match-resume/live-match-resume.service';
+import {LiveGameBarComponent} from '../live-game-bar/live-game-bar.component';
 
 @Component({
   selector: 'app-main-page',
   imports: [
     HeaderComponent,
     RouterOutlet,
-    BreadcrumbsComponent
+    BreadcrumbsComponent,
+    LiveGameBarComponent
   ],
   templateUrl: './main-page.component.html',
   standalone: true,

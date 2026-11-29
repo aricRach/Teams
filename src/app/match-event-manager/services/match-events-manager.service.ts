@@ -36,6 +36,7 @@ export const SINGLE_SLOT = 1;
 /** A match running on this device, with what the game page needs to show it again after a refresh. */
 export interface LiveMatch {
   id: string;
+  groupId: string;
   teamKeys: string[];
   startedAtMs: number;
   sessionId?: string;
@@ -65,6 +66,23 @@ export class MatchEventsManagerService {
   readonly liveMatchId = computed(() => this.liveMatchIdFor(SINGLE_SLOT));
 
   readonly hasAnyLiveMatch = computed(() => Object.keys(this.liveMatches()).length > 0);
+
+  // All live games belong to one group: opening another group stops tracking them.
+  readonly liveGroupId = computed(() => Object.values(this.liveMatches())[0]?.groupId ?? null);
+
+  constructor() {
+    // Closing or refreshing the tab stops this device from tracking its live games, so the browser asks first.
+    // This root service lives as long as the app, so the listener is never removed.
+    window.addEventListener('beforeunload', (event) => {
+      if (this.hasAnyLiveMatch()) event.preventDefault();
+    });
+  }
+
+  /** This device stops tracking its live games. They stay live in the DB, so they can be resumed later. */
+  stopTrackingLiveMatches(): void {
+    this.liveMatches.set({});
+    this.liveMode.set(null);
+  }
 
   // The live league games all belong to the same session.
   readonly liveSessionId = computed(() =>
@@ -124,7 +142,7 @@ export class MatchEventsManagerService {
       if (mode === 'league' && options.sessionId) matchDoc.sessionId = options.sessionId;
 
       const id = await this.matchEventsApiService.createMatch(selectedGroup.id, matchDoc);
-      this.setLiveMatch(slot, { id, teamKeys, startedAtMs: startedAt.getTime(), sessionId: matchDoc.sessionId });
+      this.setLiveMatch(slot, { id, groupId: selectedGroup.id, teamKeys, startedAtMs: startedAt.getTime(), sessionId: matchDoc.sessionId });
       this.liveMode.set(mode);
       return id;
     } catch (e) {
@@ -152,11 +170,12 @@ export class MatchEventsManagerService {
   }
 
   /** Marks matches that are live in the DB (e.g. after a page refresh) as running on this device again. */
-  resumeLiveMatches(matches: MatchRecord[]): void {
+  resumeLiveMatches(groupId: string, matches: MatchRecord[]): void {
     for (const match of matches) {
       if (!match.id || !match.slot || !match.teamKeys) continue;
       this.setLiveMatch(match.slot, {
         id: match.id,
+        groupId,
         teamKeys: match.teamKeys,
         startedAtMs: match.startedAt.toMillis(),
         sessionId: match.sessionId
