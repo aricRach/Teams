@@ -3,7 +3,6 @@ import {LiveMatchResumeService} from '../live-match-resume/live-match-resume.ser
 import {firstValueFrom} from 'rxjs';
 import {PlayersService} from '../players/players.service';
 import {GameDetails, GameStatus, MatchEventsManagerService} from '../match-event-manager/services/match-events-manager.service';
-import {NavigationService} from '../shared/navigation/navigation.service';
 import {ComputedStatisticsService} from '../statistics/services/computed-statistics.service';
 import {isScoringEvent} from '../match-event-manager/utils/scoring.util';
 import {collapseExtraTeams} from '../utils/collapse-extra-teams.util';
@@ -16,7 +15,6 @@ export class GameService {
 
   playersService = inject(PlayersService);
   matchEventsService = inject(MatchEventsManagerService);
-  navigationService = inject(NavigationService);
   computedStatsService = inject(ComputedStatisticsService);
   private modalsService = inject(ModalsService);
   private liveMatchResumeService = inject(LiveMatchResumeService);
@@ -128,7 +126,6 @@ export class GameService {
       } catch (e) {
         console.error('Failed to clear fantasy meta isActive flag:', e);
       }
-      this.navigationService.unlockNavigation();
     }
   }
 }

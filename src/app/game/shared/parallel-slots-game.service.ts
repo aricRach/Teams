@@ -9,7 +9,6 @@ import { LiveMatch, MatchEventsManagerService, StartMatchOptions } from '../../m
 import { countTeamsToShow } from './utils/team-count-to-show.util';
 import { MatchEventsApiService } from '../../match-event-manager/services/match-events-api.service';
 import { AllMatchDataService } from '../../match-event-manager/services/all-match-data.service';
-import { NavigationService } from '../../shared/navigation/navigation.service';
 import { GameService } from '../game.service';
 import { Player } from '../../players/models/player.model';
 import { MatchEventRecord } from '../../match-event-manager/models/match-event.model';
@@ -34,7 +33,6 @@ export abstract class ParallelSlotsGameService {
   protected matchEvents = inject(MatchEventsManagerService);
   protected eventsApi = inject(MatchEventsApiService);
   protected allMatchData = inject(AllMatchDataService);
-  protected navigationService = inject(NavigationService);
   protected gameService = inject(GameService);
   protected popups = inject(PopupsService);
 
@@ -304,7 +302,6 @@ export abstract class ParallelSlotsGameService {
 
     // Save the lineups now, so a refresh during the game brings back the teams that are playing.
     void this.playersService.savePlayers.run(undefined, true);
-    this.navigationService.lockNavigation();
     this.activeSlot.set(slot);
     return true;
   }
@@ -327,9 +324,6 @@ export abstract class ParallelSlotsGameService {
   async resetGame(slot: number): Promise<void> {
     await this.matchEvents.abandonLiveMatchOnReset(slot);
     this.freeSlot(slot);
-    if (!this.anySlotLive()) {
-      this.navigationService.unlockNavigation();
-    }
     this.retargetActiveSlot(slot);
   }
 

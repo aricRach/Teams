@@ -62,7 +62,6 @@ export const routes: Routes = [
         path: 'game',
         component: GameComponent,
         canActivate: [groupAdminGuard],
-        canDeactivate: [exitFormGuard],
         data: { breadcrumb: 'Game' },
       },
       {

@@ -1,0 +1,76 @@
+.live-game-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2) var(--space-4);
+  // Half the page, but never too narrow for the teams and timer on a phone.
+  width: max(50%, 320px);
+  max-width: calc(100% - 2 * var(--space-4));
+  margin: var(--space-3) auto 0;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--primary);
+  color: var(--on-primary);
+  text-decoration: none;
+  box-shadow: var(--shadow-1);
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    filter: brightness(1.08);
+  }}
+
+.live-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--on-primary);
+  animation: live-pulse 1.4s ease-in-out infinite;
+}
+
+.live-game {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.game-label {
+  font-weight: 700;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.teams {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes live-pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot {
+    animation: none;
+  }
+}
