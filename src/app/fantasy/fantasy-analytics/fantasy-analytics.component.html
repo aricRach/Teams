@@ -1,19 +1,34 @@
 <app-data-layout
-  [empty]="fantasyAnalyticsService.dataRows().length === 0"
+  [loading]="fantasyAnalyticsService.isLoading()"
+  [error]="fantasyAnalyticsService.hasError()"
+  errorHeading="Couldn't load fantasy points"
+  (retry)="fantasyAnalyticsService.reload()"
+  [empty]="fantasyAnalyticsService.rows().length === 0"
   emptyHeading="No fantasy picks yet"
   emptyDetail="Points show up here once players have made their picks.">
   <app-date-filter
     layout-toolbar
-    [dates]="fantasyAnalyticsService.allUniqueDates()"
+    [dates]="fantasyAnalyticsService.dateOptions()"
     [selectedDate]="fantasyAnalyticsService.selectedDate()"
     (dateSelected)="fantasyAnalyticsService.setSelectedDate($event)" />
 
-  <app-grid
-    [dataRows]="fantasyAnalyticsService.dataRows()"
-    [columns]="fantasyAnalyticsService.columns()"
-    [config]="fantasyAnalyticsService.config()"
-    [showPaginator]="false"
-    [actions]="[]"
-    [changeToListInSmallScreens]="false"
-  />
+  <div class="leaderboard">
+    <div class="leaderboard-row leaderboard-header">
+      <span class="rank">#</span>
+      <span class="name">Manager</span>
+      <span class="best-pick">Best pick</span>
+      <span class="points">Points</span>
+    </div>
+    @for (row of fantasyAnalyticsService.rows(); track row.userId) {
+      <a class="leaderboard-row"
+         [class.is-current-user]="row.userId === fantasyAnalyticsService.currentUserId"
+         [routerLink]="fantasyAnalyticsService.pointsUrl()"
+         [queryParams]="{user: row.userId, date: fantasyAnalyticsService.pointsDate()}">
+        <span class="rank">{{ row.rank }}</span>
+        <span class="name">{{ row.userName }}</span>
+        <span class="best-pick">{{ row.bestPickLabel }}</span>
+        <span class="points">{{ row.points }}</span>
+      </a>
+    }
+  </div>
 </app-data-layout>

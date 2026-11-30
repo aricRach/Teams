@@ -6,6 +6,7 @@ import {ModalsService, PopupsService} from 'ui';
 import {shuffleArray} from '../../utils/array-utils';
 import {createMutation} from '../../shared/optimistic/run-optimistic';
 import {ComputedStatisticsService} from '../../statistics/services/computed-statistics.service';
+import {PlayerPerformance, sortByPosition, splitIntoPositionRows} from '../utils/totw-positions.util';
 
 
 export interface PlayerWeekStates {
@@ -46,6 +47,11 @@ export class TeamOfTheWeekService {
 
   // value() throws while the resource is in an error state, so only read it when there is one.
   totwData = linkedSignal(() => this.totwResource.hasValue() ? this.totwResource.value() : undefined);
+
+  /** The players with their reasons, strikers first. */
+  readonly totwPlayers = computed((): PlayerPerformance[] => sortByPosition(this.totwData()?.explanation ?? []));
+  /** Forwards, midfielders, defenders: one pitch row each. */
+  readonly totwRows = computed(() => splitIntoPositionRows(this.totwPlayers()));
 
   // A date is selected but no admin has generated a team for it yet.
   totwNotGenerated = computed(() =>

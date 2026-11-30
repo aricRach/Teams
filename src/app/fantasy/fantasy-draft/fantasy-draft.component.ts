@@ -1,36 +1,21 @@
 import {Component, inject, OnInit} from '@angular/core';
+import {DragDropModule} from '@angular/cdk/drag-drop';
 import {BoardLayoutComponent} from '../../shared/layouts/board-layout/board-layout.component';
 import {FantasyDraftService} from '../services/fantasy-draft.service';
-import {PlayersService} from '../../players/players.service';
-
-import {DragDropModule} from '@angular/cdk/drag-drop';
-import {FantasyMeta} from '../services/fantasy-api.service';
-import {ActivatedRoute} from '@angular/router';
+import {PitchComponent} from '../../shared/pitch/pitch.component';
 
 @Component({
   selector: 'app-fantasy-draft',
-  imports: [DragDropModule, BoardLayoutComponent],
+  imports: [DragDropModule, BoardLayoutComponent, PitchComponent],
   providers: [FantasyDraftService],
   templateUrl: './fantasy-draft.component.html',
   styleUrl: './fantasy-draft.component.scss'
 })
-export class FantasyDraftComponent implements OnInit{
-
+export class FantasyDraftComponent implements OnInit {
+  // Public: exitFantasyDraftGuard reads isDraftDirty.
   fantasyDraftService = inject(FantasyDraftService);
-  playersService = inject(PlayersService);
-  private route = inject(ActivatedRoute);
 
-
-  async ngOnInit() {
-    const meta = this.route.parent?.snapshot.data['fantasyMeta'];
-    if(meta) {
-      this.fantasyDraftService.setMetaData(meta as FantasyMeta)
-      const nextDate = meta?.nextDate;
-      if(nextDate) {
-        await this.fantasyDraftService.getUserPicks(nextDate);
-      }
-    }
+  ngOnInit() {
+    this.fantasyDraftService.load();
   }
 }
-
-

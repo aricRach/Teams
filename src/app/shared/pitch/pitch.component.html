@@ -1,0 +1,9 @@
+<div class="soccer-field">
+  @for (row of rows(); track $index) {
+    <div class="position-row">
+      @for (entry of row; track $index) {
+        <ng-container *ngTemplateOutlet="cardTemplate(); context: {$implicit: entry}" />
+      }
+    </div>
+  }
+</div>

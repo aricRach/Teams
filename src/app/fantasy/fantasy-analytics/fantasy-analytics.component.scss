@@ -1,0 +1,58 @@
+.leaderboard {
+  display: flex;
+  flex-direction: column;
+  max-width: 600px;
+  margin: var(--space-4) auto 0;
+  background: var(--surface);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.leaderboard-row {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr 1fr 4rem;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  color: var(--text);
+  text-decoration: none;
+  border-top: 1px solid var(--divider);
+
+  &:first-child {
+    border-top: none;
+  }
+}
+
+a.leaderboard-row:hover {
+  background: var(--surface-raised);
+}
+
+.leaderboard-header {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.is-current-user {
+  font-weight: 600;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+
+.rank {
+  color: var(--text-muted);
+}
+
+.name {
+  overflow-wrap: anywhere;
+}
+
+.best-pick {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.points {
+  text-align: end;
+  font-weight: 600;
+}
