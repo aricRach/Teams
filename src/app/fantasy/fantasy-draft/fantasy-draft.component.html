@@ -1,27 +1,28 @@
 <app-board-layout [heading]="fantasyDraftService.heading()">
   <div class="draft-board">
-    <div class="soccer-field">
-      @for (player of fantasyDraftService.fantasySlots(); let i = $index; track player?.name || i) {
+    <app-pitch class="draft-pitch" [rows]="fantasyDraftService.slotRows()">
+      <ng-template let-slot>
         <div
           class="slot column-center"
+          [class.is-empty]="!slot.player"
           cdkDropList
-          [cdkDropListData]="[player]"
+          [cdkDropListData]="[slot.player]"
           [cdkDropListConnectedTo]="['playerPool']"
-          [id]="'slot-' + i"
-          (cdkDropListDropped)="fantasyDraftService.onDropToSlot($event, i)"
+          [id]="'slot-' + slot.index"
+          (cdkDropListDropped)="fantasyDraftService.onDropToSlot($event, slot.index)"
         >
-          @if (player) {
-            <button (click)="fantasyDraftService.setCaptain(player.id)"
-                    [class.selected-captain]="fantasyDraftService.captain() === player.id">C</button>
-            <div class="player-card selected" cdkDrag [cdkDragData]="player">
-              {{ player.name }}
+          @if (slot.player) {
+            <button (click)="fantasyDraftService.setCaptain(slot.player.id)"
+                    [class.selected-captain]="fantasyDraftService.captain() === slot.player.id">C</button>
+            <div class="player-card selected" cdkDrag [cdkDragData]="slot.player">
+              {{ slot.player.name }}
             </div>
           } @else {
             <div class="empty-slot">Drop here</div>
           }
         </div>
-      }
-    </div>
+      </ng-template>
+    </app-pitch>
 
     <div
       cdkDropList

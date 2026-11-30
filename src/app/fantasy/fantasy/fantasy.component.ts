@@ -61,6 +61,7 @@ export class FantasyComponent {
     const tab = (link: string, title: string): InnerTab => ({link, title, tooltip: '', isDisabled: false, queryParams});
     return [
       ...(this.canDraft() ? [tab('draft', 'Draft')] : []),
+      tab('points', 'Points'),
       tab('analytics', 'Leaderboard'),
       ...(this.fantasyService.isAdmin() ? [tab('manage-fantasy-meta', 'Manage fantasy')] : []),
     ];

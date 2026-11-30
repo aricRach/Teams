@@ -1,0 +1,13 @@
+@use 'pitch';
+
+:host {
+  display: block;
+}
+
+.soccer-field {
+  @include pitch.field;
+}
+
+.position-row {
+  @include pitch.position-row;
+}

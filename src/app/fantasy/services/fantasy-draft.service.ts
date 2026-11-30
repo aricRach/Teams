@@ -6,7 +6,8 @@ import {Player} from '../../players/models/player.model';
 import {CdkDragDrop} from '@angular/cdk/drag-drop';
 import {createMutation} from '../../shared/optimistic/run-optimistic';
 import {PopupsService} from 'ui';
-import {Router} from '@angular/router';
+import {ActivatedRoute, Router} from '@angular/router';
+import {splitIntoPitchRows} from '../utils/pitch-rows.util';
 
 @Injectable()
 export class FantasyDraftService {
@@ -16,6 +17,7 @@ export class FantasyDraftService {
   popupsService = inject(PopupsService);
   router = inject(Router);
   private auth = inject(Auth);
+  private route = inject(ActivatedRoute);
   isDraftDirty = signal(false);
   readonly saveDraft = createMutation({
     run: (groupId: string, nextDate: string, userId: string, playerIds: string[], captain: string, userName: string) =>
@@ -27,7 +29,17 @@ export class FantasyDraftService {
   draftMetaData = signal<FantasyMeta>({} as FantasyMeta);
   heading = computed(() => `Pick Your Fantasy Team - ${this.draftMetaData().nextDate ?? ''}`);
   captain = signal('');
-  allPlayers = computed(() => this.playersService.flattenPlayers(true, false))
+  /**
+   * This week's players: everyone placed in a team (not on the bench).
+   * Every active player while the teams hold too few to fill the picks (e.g. not built yet).
+   */
+  allPlayers = computed(() => {
+    const activePlayers = this.playersService.flattenPlayers(true, false);
+    const playersInTeams = activePlayers.filter((player) => player.team !== this.playersService.allPlayersLabel);
+    return playersInTeams.length >= (this.draftMetaData().numberOfPicks ?? 0) && playersInTeams.length > 0
+      ? playersInTeams
+      : activePlayers;
+  })
 
   allPoolPlayers = linkedSignal(() => {
     const fantasySlotIds = this.fantasySlots().map(p => p?.id).filter(Boolean)
@@ -38,7 +50,9 @@ export class FantasyDraftService {
   slotIds = computed(() =>
     Array.from({ length: this.draftMetaData().numberOfPicks }, (_, i) => `slot-${i}`)
   );
-  fantasySlots = signal<(Player | null)[]>(Array(this.draftMetaData().numberOfPicks).fill(null));
+  fantasySlots = signal<(Player | null)[]>([]);
+  /** The slots laid out on the pitch, in draft order. */
+  slotRows = computed(() => splitIntoPitchRows(this.fantasySlots().map((player, index) => ({player, index}))));
 
   readonly selectedPlayerIds = computed(() =>
     this.fantasySlots().filter(p => p !== null).map(p => p!.id)
@@ -47,6 +61,14 @@ export class FantasyDraftService {
   readonly canSave = computed(() =>
     this.selectedPlayerIds().length === this.draftMetaData().numberOfPicks
   );
+
+  /** Loads the meta the fantasy route resolved and the user's saved picks for the next date. */
+  async load() {
+    const meta: FantasyMeta | undefined = this.route.parent?.snapshot.data['fantasyMeta'];
+    if (!meta) return;
+    this.setMetaData(meta);
+    if (meta.nextDate) await this.getUserPicks(meta.nextDate);
+  }
 
   async getUserPicks(date: string) {
     const uid = this.auth.currentUser?.uid || '';

@@ -1,0 +1,56 @@
+<app-pitch-layout
+  [loading]="fantasyPointsService.isLoading()"
+  [error]="fantasyPointsService.hasError()"
+  errorHeading="Couldn't load fantasy points"
+  (retry)="fantasyPointsService.reload()"
+  [empty]="fantasyPointsService.isEmpty()"
+  [emptyHeading]="fantasyPointsService.emptyHeading()">
+  @if (fantasyPointsService.hasDates()) {
+    <div layout-toolbar class="points-toolbar">
+      <app-date-filter
+        label="Day:"
+        [dates]="fantasyPointsService.dates()"
+        [selectedDate]="fantasyPointsService.selectedDate()"
+        (dateSelected)="fantasyPointsService.selectDate($event)" />
+
+      <label class="manager-filter">
+        <span class="manager-filter-label">Manager:</span>
+        <select class="manager-filter-select" (change)="fantasyPointsService.selectManager($event)">
+          @for (manager of fantasyPointsService.managerOptions(); track manager.userId) {
+            <option [value]="manager.userId" [selected]="manager.userId === fantasyPointsService.selectedUserId()">
+              {{ manager.userName }}
+            </option>
+          }
+        </select>
+      </label>
+    </div>
+  }
+
+  <h2 class="points-heading">{{ fantasyPointsService.heading() }}</h2>
+
+  <app-pitch [rows]="fantasyPointsService.pitchRows()">
+    <ng-template let-score>
+      <button type="button"
+              class="player-card"
+              [class.did-not-play]="!score.played"
+              [class.is-selected]="score.playerId === fantasyPointsService.selectedPlayerId()"
+              (click)="fantasyPointsService.togglePlayer(score.playerId)">
+        @if (score.isCaptain) {
+          <span class="captain-badge" title="Captain: points ×2">C</span>
+        }
+        <span class="player-name">{{ score.playerName }}</span>
+        @if (score.played) {
+          <span class="points-chip">{{ score.points }}</span>
+        } @else {
+          <span class="points-chip">DNP · 0</span>
+        }
+      </button>
+    </ng-template>
+  </app-pitch>
+
+  @if (fantasyPointsService.breakdown()) {
+    <p class="breakdown">{{ fantasyPointsService.breakdown() }}</p>
+  } @else {
+    <p class="breakdown hint">Tap a player to see how they scored.</p>
+  }
+</app-pitch-layout>

@@ -1,12 +1,4 @@
-@use 'pitch';
-
-.soccer-field {
-  @include pitch.field;
-}
-
-.position-row {
-  @include pitch.position-row;
-}
+@use '../shared/pitch/pitch';
 
 .player-card {
   @include pitch.player-card;

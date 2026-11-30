@@ -209,19 +209,31 @@ export const routes: Routes = [
         resolve: {
           fantasyMeta: draftMetaResolver
         },
-        runGuardsAndResolvers: 'pathParamsOrQueryParamsChange',
+        // Re-fetch the meta when the group changes or Manage fantasy navigates with ?reload,
+        // not on the Points page's ?user/?date or on tab clicks.
+        runGuardsAndResolvers: (from, to) =>
+          from.parent?.paramMap.get('groupId') !== to.parent?.paramMap.get('groupId')
+          || from.queryParamMap.get('reload') !== to.queryParamMap.get('reload'),
         data: { breadcrumb: 'Fantasy' },
         children: [
           {
             path: '',
             pathMatch: 'full',
-            redirectTo: 'analytics'
+            redirectTo: 'points'
           },
           {
             path: 'draft',
             loadComponent: () => import('./fantasy/fantasy-draft/fantasy-draft.component').then(m => m.FantasyDraftComponent),
             canActivate: [groupMemberGuard],
             canDeactivate: [exitFantasyDraftGuard]
+          },
+          {
+            path: 'points',
+            loadComponent: () => import('./fantasy/fantasy-points/fantasy-points.component').then(m => m.FantasyPointsComponent),
+            resolve: {
+              fantasyAllUsersPicks: fantasyAllUsersPicksResolver,
+              inactivePlayers: inactivePlayersResolver
+            }
           },
           {
             path: 'analytics',
