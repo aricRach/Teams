@@ -158,25 +158,6 @@ export class PlayersApiService {
     return updateDoc(playerRef, {isActive});
   }
 
-  async getDraftSessionsByCreator(groupId: string): Promise<any[]> {
-    const sessionsRef = collection(this.firestore, `groups/${groupId}/teamDraftSessions`);
-    const q = query(sessionsRef, where('createdBy', '==', this.auth.currentUser?.email));
-    const snapshot = await getDocs(q);
-
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-  }
-
-  async removeDraftSession(groupId: string, sessionId: string) {
-    const sessionRef = doc(this.firestore, `groups/${groupId}/teamDraftSessions/${sessionId}`);
-    const messagesCollectionRef = collection(this.firestore, `groups/${groupId}/teamDraftSessions/${sessionId}/messages`);
-
-    const messagesSnapshot = await getDocs(messagesCollectionRef);
-    const batch = writeBatch(this.firestore);
-    messagesSnapshot.docs.forEach(msgDoc => batch.delete(msgDoc.ref));
-    batch.delete(sessionRef);
-    await batch.commit();
-  }
-
   async setFantasyMetaIsActive(groupId: string, isActive: boolean) {
     const metaRef = doc(this.firestore, `groups/${groupId}/fantasyDrafts/meta`);
     await setDoc(metaRef, { isActive }, { merge: true });

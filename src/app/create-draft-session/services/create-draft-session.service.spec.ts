@@ -6,7 +6,7 @@ describe('CreateDraftSessionService', () => {
   let service: CreateDraftSessionService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({providers: [CreateDraftSessionService]});
     service = TestBed.inject(CreateDraftSessionService);
   });
 

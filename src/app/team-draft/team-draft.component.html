@@ -1,70 +1,85 @@
-<app-board-layout heading="Team Drafting">
-  <a board-end [routerLink]="'/'">Home</a>
-
-
-  @if(session()?.selectionMethod.isSnakeMode) {
-    <div class="center">
-      <h5 class="mrg">Snake mode</h5>
-      <small>Selection order 1,2,3,3,2,1 ...</small>
+<div class="draft-page" [class.has-pick-bar]="teamDraftService.showPickBar()">
+  <header class="turn-panel" [class.my-turn]="teamDraftService.isMyTurn()" [class.waiting]="teamDraftService.isWaiting()"
+    [class.done]="teamDraftService.isCompleted()">
+    <div class="turn-head">
+      <h1>Team draft</h1>
+      <span class="progress">{{ teamDraftService.progressText() }}</span>
     </div>
-  }
-
-  @if(isCompleted()) {
-    <div class="center completed-session">
-      <h2>Completed</h2>
-    </div>
-  }
-
-  <main>
-    @if(!session()) {
-      <h1>Something went wrong, please make sure you have the right permissions</h1>
+    <p class="turn-status" aria-live="polite">{{ teamDraftService.statusText() }}<span class="waiting-dots" aria-hidden="true"><i></i><i></i><i></i></span></p>
+    @if (teamDraftService.showPickOrder()) {
+    <ol class="pick-order" aria-label="Pick order">
+      @for (chip of teamDraftService.pickOrder(); track $index) {
+      <li [class.current]="chip.isCurrent" [class.mine]="chip.isMine">{{ chip.name }}</li>
+      }
+    </ol>
     }
-    @else {
-  @if(!isCompleted()) {
-  @if(!isMyTurn()) {
-      <div class="dots-loader">
-          <div>
-              Waiting for other members to select a player
-          </div>
-          <div class="dots-container">
-              <span></span>
-              <span></span>
-              <span></span>
-          </div>
+    @if (teamDraftService.showSnakeHint()) {
+    <p class="snake-hint">{{ teamDraftService.snakeHint() }}</p>
+    }
+  </header>
 
-      </div>
-  } @else {
-    <p class="your-turn-text">It's your turn to select a player</p>
+  @if (teamDraftService.isMissing()) {
+  <p class="missing-hint">It may have ended or been cancelled. Only the captains and the group admins can open a draft.</p>
   }
+
+  @if (teamDraftService.showUseTeams()) {
+  <div class="finish-strip">
+    <span>{{ teamDraftService.useTeamsHint() }}</span>
+    <button type="button" class="action-btn active-btn" [disabled]="!teamDraftService.canUseTeams()"
+      [class.is-pending]="teamDraftService.useTeamsMutation.pending()" (click)="teamDraftService.useTeams()">Use these teams</button>
+  </div>
   }
 
   <div class="teams">
-    @for(i of range(); track i) {
-      <div>
-        <h3>Team {{ i + 1 }}</h3>
-        <ul>
-          @for(player of session()?.teams['team' + i]; track player.name) {
-            <li>{{ player.name }}</li>
-          }
-        </ul>
+    @for (team of teamDraftService.teamCards(); track team.key) {
+    <section class="team-card" [class.mine]="team.isMine" [class.picking]="team.isPicking" [ngStyle]="team.colorStyle">
+      <div class="team-head">
+        <h2>{{ team.name }}</h2>
+        <span class="team-count">{{ team.players.length }}</span>
       </div>
+      <ul class="roster">
+        @for (player of team.players; track player.id; let first = $first) {
+        <li [class.just-picked]="player.id === teamDraftService.lastPickId()">
+          <span class="player-name">{{ player.name }}</span>
+          @if (first && teamDraftService.showCaptainBadge()) {
+          <span class="captain-badge" title="Captain">C</span>
+          }
+        </li>
+        }
+      </ul>
+    </section>
     }
-
   </div>
 
-      <section class="unassigned-players">
-
-  @if(!isCompleted()) {
-    <h3>Unassigned Players</h3>
-    <ul>
-      @for(player of session()?.unassignedPlayers; track player.name) {
-         <li><button [disabled]="!isMyTurn()" class="active-btn action-btn" (click)="assignPlayer(player)"> {{ player.name }} </button> </li>
+  @if (teamDraftService.showPool()) {
+  <section class="pool" [class.my-turn]="teamDraftService.isMyTurn()">
+    <div class="pool-head">
+      <h2>Players left <span class="pool-count">{{ teamDraftService.pool().length }}</span></h2>
+      <span class="pool-hint">{{ teamDraftService.poolHint() }}</span>
+    </div>
+    <div class="pool-grid">
+      @for (player of teamDraftService.pool(); track player.id) {
+      <button type="button" class="pool-chip" [disabled]="!teamDraftService.isMyTurn()"
+        [class.selected]="player.id === teamDraftService.selectedPlayerId()"
+        [attr.aria-pressed]="player.id === teamDraftService.selectedPlayerId()"
+        (click)="teamDraftService.choosePlayer(player.id)">{{ player.name }}</button>
       }
-    </ul>
+    </div>
+  </section>
   }
-      </section>
-    }
-  </main>
+</div>
 
-  <lib-chat [messages]="messages()" [notify]="notify()" (messageSent)="sendMessage($event)"/>
-</app-board-layout>
+@if (teamDraftService.showPickBar()) {
+<div class="pick-bar">
+  <button type="button" class="pick-cancel" (click)="teamDraftService.selectedPlayerId.set(null)">Cancel</button>
+  <button type="button" class="action-btn active-btn pick-confirm" [disabled]="teamDraftService.pickMutation.pending()"
+    [class.is-pending]="teamDraftService.pickMutation.pending()" (click)="teamDraftService.confirmPick()">{{ teamDraftService.pickButtonLabel() }}</button>
+</div>
+}
+
+@if (teamDraftService.hasSession()) {
+<div class="chat-dock" [class.above-pick-bar]="teamDraftService.showPickBar()">
+  <lib-chat [customStyle]="teamDraftService.chatPosition" [messages]="teamDraftService.messages()" [notify]="teamDraftService.notify()"
+    (messageSent)="teamDraftService.sendMessage($event)" />
+</div>
+}

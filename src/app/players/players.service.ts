@@ -245,19 +245,6 @@ export class PlayersService {
    return structuredClone(this.teams())
   }
 
-  async getDraftSessionsByCreator(): Promise<any[]> {
-   this.spinnerService.setIsLoading(true);
-   return this.playersApiService.getDraftSessionsByCreator(this.selectedGroup().id).finally(() => {
-     this.spinnerService.setIsLoading(false)
-   })
-  }
-
-  readonly removeDraftSession = createMutation({
-    run: (sessionId: string) => this.playersApiService.removeDraftSession(this.selectedGroup().id, sessionId),
-    onSuccess: () => this.popoutService.addSuccessPopOut('Draft session deleted successfully'),
-    onError: () => this.popoutService.addErrorPopOut('Something went wrong, please try again later'),
-  });
-
   async setFantasyMetaIsActive(isActive: boolean) {
     return this.playersApiService.setFantasyMetaIsActive(this.selectedGroup().id, isActive);
   }

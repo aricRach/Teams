@@ -1,199 +1,254 @@
-import {computed, inject, signal} from '@angular/core';
-import {PlayersService} from '../../players/players.service';
-import {Player} from '../../players/models/player.model';
-import {addDoc, collection, Firestore} from '@angular/fire/firestore';
+import {computed, DestroyRef, inject, Injectable, signal} from '@angular/core';
+import {toObservable, toSignal} from '@angular/core/rxjs-interop';
+import {ActivatedRoute} from '@angular/router';
 import {Auth} from '@angular/fire/auth';
-import {environment} from '../../../environments/environment';
-import {skeleton} from '../../players/consts/teams-skeleton';
-import {Router} from '@angular/router';
+import {catchError, of, startWith, switchMap} from 'rxjs';
 import {PopupsService} from 'ui';
+import {environment} from '../../../environments/environment';
+import {Player} from '../../players/models/player.model';
+import {PlayersService} from '../../players/players.service';
 import {NavigationService} from '../../shared/navigation/navigation.service';
+import {createMutation} from '../../shared/optimistic/run-optimistic';
+import {filterPlayersByName} from '../../utils/player-name-search.util';
+import {TeamDraftSession} from '../../team-draft/models/team-draft-session.model';
+import {TeamDraftApiService} from '../../team-draft/services/team-draft-api.service';
+import {buildPickOrder, draftProgressText} from '../../team-draft/utils/draft-board.util';
+import {shuffleArray} from '../../utils/array-utils';
+import {isValidEmail} from '../utils/captain-email.util';
+import {buildNewDraftSession, DraftCaptain} from '../utils/new-draft-session.util';
+import {teamSizeHint} from '../utils/team-size-hint.util';
 
-export interface DraftPlayer {
-  id: string,
-  name: string
-}
-export interface TeamDraftSession {
-  currentTurn: number;
-  members: string[];
-  status: 'active' | 'completed'; // or string if not enum
-  teamCount: number;
-  teams: Record<string, Player[]>;
-  unassignedPlayers: DraftPlayer[];
-  createdBy: string;
-  id: string;
-  selectionMethod: {
-    isSnakeMode: boolean;
-    isForward: boolean;
-  }
-  messages?: any
-}
+const MAX_CAPTAINS = 4;
 
+@Injectable()
 export class CreateDraftSessionService {
-
-  playersService = inject(PlayersService);
-  private firestore = inject(Firestore);
   private auth = inject(Auth);
-  router = inject(Router);
-  private popoutService = inject(PopupsService);
-  navigationService = inject(NavigationService);
-  checkedPlayers: Set<string> = new Set();
+  private playersService = inject(PlayersService);
+  private popupsService = inject(PopupsService);
+  private navigationService = inject(NavigationService);
+  private teamDraftApiService = inject(TeamDraftApiService);
+  private readonly groupId: string = this.playersService.selectedGroup().id;
 
-  allPlayers = computed(() => this.playersService.flattenPlayers().map((player) => {
-    return {name: player.name, id: player.id, email: player.email || ''}
-  }))
+  // Draft in progress --------------------------------------------------------
 
-  numberOfTeams = signal(this.playersService.numberOfTeams());
-
-  readonly captainOptions = computed(() => {
-    const allPlayers = this.allPlayers();
-    const selectedIds = this.captainPlayerIds();
-    const numberOfTeams = this.numberOfTeams();
-
-    return Array.from({ length: numberOfTeams }, (_, index) => {
-      const currentId = selectedIds?.[index];
-
-      return allPlayers.filter(player => {
-          return player.id === currentId || !selectedIds.includes(<string>player.id)
-      }
-      );
-    });
+  private readonly existingSession: TeamDraftSession | null = inject(ActivatedRoute).snapshot.data['existingSession'] ?? null;
+  readonly activeSessionId = signal<string | null>(this.existingSession?.id ?? null);
+  /**
+   * Follows the draft live, so the card shows each pick. Undefined while a new draft loads (so the setup
+   * page, and its Create button, are gone as soon as it's created), null once it's cancelled or used.
+   */
+  readonly session = toSignal(
+    toObservable(this.activeSessionId).pipe(
+      switchMap(sessionId => sessionId
+        ? this.teamDraftApiService.watchSession(this.groupId, sessionId).pipe(startWith<TeamDraftSession | null | undefined>(undefined), catchError(() => of(null)))
+        : of(null))),
+    {initialValue: this.existingSession},
+  );
+  readonly hasSession = computed(() => this.session() !== null);
+  readonly isSessionCompleted = computed(() => this.session()?.status === 'completed');
+  readonly sessionHeading = computed(() => this.isSessionCompleted() ? 'Draft complete' : 'Draft in progress');
+  readonly sessionStatus = computed(() => {
+    const session = this.session();
+    if (!session) return '';
+    if (session.status === 'completed') return 'Draft complete. Open it to set the teams.';
+    const picker = session.captainNames[session.currentTurn];
+    return `${draftProgressText(session)} · ${picker} is picking`;
   });
+  readonly sessionPickOrder = computed(() => {
+    const session = this.session();
+    return session ? buildPickOrder(session, -1) : [];
+  });
+  readonly draftRouterLink = computed(() => this.playersService.groupUrl('team-draft', this.session()?.id ?? ''));
+  readonly draftLink = computed(() => `${environment.domain}/#${this.draftRouterLink()}`);
 
-  readonly captainPlayerIds = signal<string[]>([]);
-
-
-  async createSession(captains: any[], isSnakeMode: boolean): Promise<string> {
-
-    const captainsIds = captains.map((captain) => captain.player.id)
-
-    const selectedPlayers: { name: string; id: string }[] = Array.from(this.checkedPlayers)
-        .map(id => this.allPlayers().find(player => player.id === id))
-        .filter((player): player is { name: string; id: string, email: string } => !!player && !captainsIds.includes(player.id));
-
-    const membersEmails = captains.map((captain: {captainEmail: string, player: Player}) => captain.captainEmail);
-
-    const initialTeams: Record<string, Player[]> = {};
-
-    for (let i = 0; i < this.numberOfTeams(); i++) {
-      const captainGroup = captains.at(i);
-      const captainPlayer: Player = captainGroup?.player;
-      initialTeams[`team${i}`] = captainPlayer ? [captainPlayer] : [];
-    }
-
-    const sessionData = {
-      currentTurn: 0,
-      members: membersEmails,
-      status: 'active',
-      teamCount: this.numberOfTeams(),
-      teams: initialTeams,
-      unassignedPlayers: selectedPlayers,
-      createdBy: this.auth.currentUser?.email || '',
-      selectionMethod: {
-        isSnakeMode,
-        isForward: isSnakeMode ? true : null
-      }
-    };
-
-    const sessionsRef = collection(this.firestore, `groups/${this.playersService.selectedGroup().id}/teamDraftSessions`);
-    const docRef = await addDoc(sessionsRef, sessionData);
-    this.navigationService.unlockNavigation();
-    return docRef.id; // sessionId
+  copyLink(): void {
+    navigator.clipboard.writeText(this.draftLink()).then(
+      () => this.popupsService.addSuccessPopOut('Link copied'),
+      () => this.popupsService.addErrorPopOut('Could not copy the link. Select it and copy it yourself.'),
+    );
   }
 
-  buildTeamDraftUrl(sessionId: string) {
-    const domain = environment.domain;
-    return `${domain}/#/team-draft/${this.playersService.selectedGroup().id}/${sessionId}`;
-  }
-
-  shareTeamDraftOnWhatsApp(sessionId: string) {
-    const link = this.buildTeamDraftUrl(sessionId);
-    const message = `Join the team draft \n${link}`;
+  shareOnWhatsApp(): void {
+    const message = `Join the team draft\n${this.draftLink()}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
   }
 
-  updateCaptainsOptions(captainsControlArray: { captainEmail: string; player: Player }[]) {
-    const usedIds = captainsControlArray
-        .map(captain => {
-          if(!captain?.player?.id) {
-          return
-          }
-          this.checkedPlayers.add(captain.player.id);
-          return captain.player?.id
-        })
-        .filter((id): id is string => !!id);
-    this.captainPlayerIds.set(usedIds);
+  readonly isCancelConfirmVisible = signal(false);
+  readonly cancelMutation = createMutation({
+    run: (sessionId: string) => this.teamDraftApiService.deleteSession(this.groupId, sessionId),
+    onSuccess: () => this.activeSessionId.set(null),
+    onError: () => this.popupsService.addErrorPopOut('Could not cancel the draft, so it is still running.'),
+  });
+
+  cancelDraft(): void {
+    this.isCancelConfirmVisible.set(false);
+    const sessionId = this.activeSessionId();
+    if (sessionId) void this.cancelMutation.run(sessionId);
   }
 
+  // Setup: who plays, and the captains ---------------------------------------
 
-  togglePlayer(player: {id: string, name: string}, checkEvent: any) {
-    if (checkEvent.checked) {
-      this.checkedPlayers.add(player.id);
+  private readonly allPlayers = computed(() => this.playersService.flattenPlayers(true, true));
+  private readonly playerById = computed(() => new Map(this.allPlayers().map(player => [player.id, player])));
+  /** The setup lists the group's players, so it waits for them; a running draft doesn't need them. */
+  readonly isLoading = computed(() => this.playersService.isLoadingPlayers() && !this.hasSession());
+
+  readonly search = signal('');
+  readonly selectedIds = signal<ReadonlySet<string>>(new Set());
+  readonly captainIds = signal<string[]>([]);
+  /** Emails typed on this page, for captains with no email or a different one. */
+  private readonly typedEmails = signal<Record<string, string>>({});
+  readonly isSnakeMode = signal(false);
+
+  private readonly captainIdSet = computed(() => new Set(this.captainIds()));
+  private isCaptain(playerId: string): boolean {
+    return this.captainIdSet().has(playerId);
+  }
+  readonly canAddCaptain = computed(() => this.captainIds().length < MAX_CAPTAINS);
+
+  readonly benchPlayers = computed(() =>
+    filterPlayersByName(this.allPlayers().filter(player => !player.isGuest), this.search()));
+  readonly guestPlayers = computed(() =>
+    filterPlayersByName(this.allPlayers().filter(player => player.isGuest), this.search()));
+
+  /** The player lists as shown: each row says if it's picked for the draft or a captain. Empty sections are left out. */
+  readonly playerSections = computed(() => {
+    const selected = this.selectedIds();
+    const captainIds = this.captainIdSet();
+    const canAddCaptain = this.canAddCaptain();
+    const toRow = (player: Player) => ({
+      id: player.id,
+      name: player.name,
+      // Captains play too, so they show as selected; the filled C marks them as captain.
+      isSelected: selected.has(player.id),
+      isCaptain: captainIds.has(player.id),
+      canToggleCaptain: captainIds.has(player.id) || canAddCaptain,
+    });
+    return [
+      {title: 'Regulars', rows: this.benchPlayers().map(toRow)},
+      {title: 'Guests', rows: this.guestPlayers().map(toRow)},
+    ].filter(section => section.rows.length > 0);
+  });
+  readonly showNoMatch = computed(() =>
+    this.search().trim() !== '' && this.benchPlayers().length === 0 && this.guestPlayers().length === 0);
+
+  readonly captains = computed<(DraftCaptain & { hasValidEmail: boolean })[]>(() =>
+    this.captainIds().map(id => {
+      const player = this.playerById().get(id);
+      const email = this.typedEmails()[id] ?? player?.email ?? '';
+      return {id, name: player?.name ?? '', email, hasValidEmail: isValidEmail(email)};
+    }));
+  readonly captainsHeading = computed(() => `Captains ${this.captainIds().length}/${MAX_CAPTAINS}`);
+
+  /** Players to be picked: everyone selected except the captains. */
+  private readonly draftedPlayers = computed<Player[]>(() =>
+    [...this.selectedIds()].filter(id => !this.isCaptain(id)).map(id => this.playerById().get(id)).filter((player): player is Player => !!player));
+  readonly selectedCountText = computed(() => {
+    const count = this.draftedPlayers().length;
+    const captainCount = this.captainIds().length;
+    const players = `${count} ${count === 1 ? 'player' : 'players'} selected`;
+    return captainCount ? `${players} + ${captainCount} ${captainCount === 1 ? 'captain' : 'captains'}` : players;
+  });
+  readonly sizeHint = computed(() => teamSizeHint(this.draftedPlayers().length, this.captainIds().length));
+
+  /** Why the draft can't start yet, or '' when it can. */
+  readonly submitBlocker = computed(() => {
+    const captainCount = this.captainIds().length;
+    if (captainCount < 2) return 'Choose 2 to 4 captains: tap C next to a player.';
+    if (this.captains().some(captain => !captain.hasValidEmail)) return 'Every captain needs an email to sign in with.';
+    if (this.draftedPlayers().length < captainCount) return 'Choose at least one player for each team.';
+    return '';
+  });
+  readonly canCreate = computed(() => this.submitBlocker() === '' && !this.createMutation.pending());
+
+  togglePlayer(playerId: string): void {
+    const selected = new Set(this.selectedIds());
+    if (selected.has(playerId)) {
+      selected.delete(playerId);
+      this.captainIds.update(ids => ids.filter(id => id !== playerId));
     } else {
-      this.checkedPlayers.delete(player.id);
+      selected.add(playerId);
+    }
+    this.setSelection(selected);
+  }
+
+  toggleCaptain(playerId: string): void {
+    if (this.isCaptain(playerId)) {
+      this.captainIds.update(ids => ids.filter(id => id !== playerId));
+      return;
+    }
+    if (!this.canAddCaptain()) return;
+    this.captainIds.update(ids => [...ids, playerId]);
+    this.setSelection(new Set(this.selectedIds()).add(playerId));
+  }
+
+  /** Selects everyone shown (the search narrows it). */
+  selectAll(): void {
+    const selected = new Set(this.selectedIds());
+    for (const player of [...this.benchPlayers(), ...this.guestPlayers()]) selected.add(player.id);
+    this.setSelection(selected);
+  }
+
+  /** Unselects everyone but the captains (they are set up in Captains). */
+  unselectAll(): void {
+    this.setSelection(new Set(this.captainIds()));
+  }
+
+  // Changing a captain's email
+  readonly editingEmailId = signal<string | null>(null);
+  readonly emailDraft = signal('');
+
+  startEditEmail(captain: DraftCaptain): void {
+    this.editingEmailId.set(captain.id);
+    this.emailDraft.set(captain.email);
+  }
+
+  saveEmail(playerId: string): void {
+    this.typedEmails.update(emails => ({...emails, [playerId]: this.emailDraft().trim()}));
+    this.editingEmailId.set(null);
+  }
+
+  cancelEditEmail(): void {
+    this.editingEmailId.set(null);
+  }
+
+  // Leaving with players chosen asks first (exitFormGuard).
+  private setSelection(selected: Set<string>): void {
+    this.selectedIds.set(selected);
+    if (selected.size > 0) {
+      this.navigationService.lockNavigation();
+    } else {
+      this.navigationService.unlockNavigation();
     }
   }
 
-  async removeSession(sessionId: string): Promise<boolean> {
-    if (!await this.playersService.removeDraftSession.run(sessionId)) return false;
-    this.navigationService.unlockNavigation();
-    this.router.navigate(['/home']);
-    return true;
+  readonly createMutation = createMutation({
+    run: () => {
+      // The pick order is random.
+      const captains: DraftCaptain[] = shuffleArray(this.captains().map(({id, name, email}) => ({id, name, email})));
+      const session = buildNewDraftSession({
+        captains,
+        players: this.draftedPlayers(),
+        isSnakeMode: this.isSnakeMode(),
+        createdBy: this.auth.currentUser?.email ?? '',
+        groupTeamColors: this.playersService.teamColors(),
+      });
+      return this.teamDraftApiService.createSession(this.groupId, session);
+    },
+    onSuccess: sessionId => {
+      this.navigationService.unlockNavigation();
+      this.activeSessionId.set(sessionId);
+    },
+    onError: () => this.popupsService.addErrorPopOut('Could not create the draft. Please try again.'),
+  });
+
+  createDraft(): void {
+    if (!this.canCreate()) return;
+    void this.createMutation.run();
   }
 
-  async finishTeamDraftSession(sessionData: any) {
-    this.setTeamsAfterDraft(sessionData.teamCount, sessionData.teams);
-    if (!await this.removeSession(sessionData.id)) return;
-    this.popoutService.addSuccessPopOut('New teams were set successfully');
-    this.navigationService.unlockNavigation();
-    this.router.navigate([this.playersService.groupUrl('game')]);
-  }
-
-  setTeamsAfterDraft(teamCount: number, draftTeams: { [key: string]: { id: string, name: string }[] }): void {
-    const newTeams = Object.fromEntries(Object.entries(structuredClone(skeleton)).slice(0, teamCount + 1));
-
-    // Step 1: Collect all players into allPlayers
-    const teams = this.playersService.getTeams();
-    Object.keys(teams).forEach(team => {
-      if (teams[team]?.players && Array.isArray(teams[team].players)) {
-        newTeams['allPlayers'].players.push(...teams[team].players);
-      }
-    });
-
-    // Step 2: Create a map for fast lookup and removal
-    const playerMap = new Map<string, any>();
-    newTeams['allPlayers'].players.forEach(player => {
-      // @ts-ignore
-      playerMap.set(player.id, player);
-    });
-
-    // Step 3: Assign drafted players to their corresponding teams
-    for (const draftTeamKey in draftTeams) {
-      const teamIndex = parseInt(draftTeamKey.replace("team", ""));
-      const skeletonKey = `team${String.fromCharCode(65 + teamIndex)}`; // 0 → A, 1 → B, etc.
-
-      const draftedPlayers = draftTeams[draftTeamKey];
-      for (const draftedPlayer of draftedPlayers) {
-        const player = playerMap.get(draftedPlayer.id);
-        if (player) {
-          // @ts-ignore
-          newTeams[skeletonKey].players.push(player);
-          playerMap.delete(draftedPlayer.id);
-        }
-      }
-    }
-
-    // Step 4: Update remaining players in allPlayers
-    // Step 4: Update remaining players in allPlayers
-    newTeams['allPlayers'].players = Array.from(playerMap.values());
-
-    // Step 5: Save or emit the updated teams, and show as many teams as were drafted
-    this.playersService.setTeams(newTeams);
-    this.playersService.setNumberOfTeams(teamCount);
-    void this.playersService.savePlayers.run();
-  }
-
-  lockNavigation() {
-    this.navigationService.lockNavigation();
+  constructor() {
+    // Unlock when leaving through the guard's "leave page" too.
+    inject(DestroyRef).onDestroy(() => this.navigationService.unlockNavigation());
   }
 }

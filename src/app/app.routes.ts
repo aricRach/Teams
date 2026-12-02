@@ -7,7 +7,7 @@ import {SignInComponent} from './user/sign-in/sign-in.component';
 import {getUserGroupsResolver} from './resolvers/get-user-groups.resolver';
 import {groupAdminGuard} from './guards/group-admin.guard';
 import {authRoutesGuard} from './guards/auth-routes.guard';
-import {getDraftSessionsByOwnerResolver} from './create-draft-session/resolver/get-draft-sessions-by-owner.resolver';
+import {getGroupDraftSessionResolver} from './create-draft-session/resolver/get-group-draft-session.resolver';
 import {signInPageGuard} from './guards/sign-in-page.guard';
 import {draftMetaResolver} from './fantasy/resolvers/draft-meta.resolver';
 import {fantasyAllUsersPicksResolver} from './fantasy/resolvers/fantasy-all-users-picks.resolver';
@@ -198,10 +198,16 @@ export const routes: Routes = [
         loadComponent: () => import('./create-draft-session/create-draft-session.component').then(m => m.CreateDraftSessionComponent),
         canActivate: [groupAdminGuard],
         resolve: {
-          existingSession: getDraftSessionsByOwnerResolver
+          existingSession: getGroupDraftSessionResolver
         },
         canDeactivate: [exitFormGuard],
         data: { breadcrumb: 'Create Draft' },
+      },
+      {
+        // The live draft. Captains open it from the link they're sent; admins can watch.
+        path: 'team-draft/:sessionId',
+        loadComponent: () => import('./team-draft/team-draft.component').then(m => m.TeamDraftComponent),
+        data: { breadcrumb: 'Team Draft' },
       },
       {
         path: 'fantasy',
@@ -270,11 +276,6 @@ export const routes: Routes = [
     resolve: {
       allPlayers: getSpecificGroupPlayersResolver
     },
-    canActivate: [authRoutesGuard]
-  },
-  {
-    path: 'team-draft/:groupId/:sessionId',
-    loadComponent: () => import('./team-draft/team-draft.component').then(m => m.TeamDraftComponent),
     canActivate: [authRoutesGuard]
   },
   {
