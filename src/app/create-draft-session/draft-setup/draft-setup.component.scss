@@ -1,0 +1,347 @@
+// Captains on top, then the players as tappable rows (tap the name to include them, C to make them
+// captain), and a sticky bar with the team sizes and Create draft.
+
+:host {
+  display: block;
+  padding-bottom: 5.5rem; // room for the sticky create bar
+}
+
+.intro {
+  margin: 0 0 1rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.15rem;
+  }
+}
+
+.selected-count {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+section { margin-bottom: 1.25rem; }
+
+h3 {
+  margin: 0.9rem 0 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-subtle);
+}
+
+.empty {
+  margin: 0.25rem 0;
+  padding: 0.9rem 0.5rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--text-subtle);
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  list-style: none;
+}
+
+// Captains
+
+.captain-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.captain-card {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.55rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+
+  &.missing-email { border-color: var(--danger); }
+}
+
+.captain-badge {
+  flex-shrink: 0;
+  display: inline-block;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.6rem;
+  text-align: center;
+
+  &.inline {
+    width: 1.2rem;
+    height: 1.2rem;
+    font-size: 0.65rem;
+    line-height: 1.2rem;
+  }
+}
+
+.captain-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.email-line {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-align: left;
+  cursor: pointer;
+
+  img { flex-shrink: 0; opacity: 0.55; }
+
+  &.email-needed {
+    color: var(--danger);
+    font-weight: 700;
+  }
+}
+
+.email-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.email-edit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+
+  input {
+    flex: 1 1 150px;
+    min-width: 0;
+    padding: 0.3rem 0.5rem;
+    font: inherit;
+    font-size: 0.85rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+
+  button {
+    padding: 0.3rem 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    cursor: pointer;
+  }
+}
+
+.remove-captain {
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-subtle);
+  cursor: pointer;
+
+  &:hover { background: var(--surface-raised); color: var(--text); }
+}
+
+// Players
+
+// Select all / Unselect all sit by the count they change, away from the search.
+.players-head {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.players-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
+}
+
+.selection-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.player-search {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.45rem 0.7rem;
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+}
+
+.player-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr));
+  gap: 0.4rem;
+}
+
+.player-row {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+  transition: border-color 0.15s, background 0.15s;
+
+  &.selected {
+    border-color: var(--primary);
+    background: #e6f8f2;
+  }
+}
+
+.player-toggle {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.check {
+  flex-shrink: 0;
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 2px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface);
+
+  .selected & {
+    border-color: var(--primary);
+    background: var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3 3 7-7' fill='none' stroke='white' stroke-width='2.2'/%3E%3C/svg%3E") center / 85% no-repeat;
+  }
+}
+
+.player-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.captain-toggle {
+  flex-shrink: 0;
+  width: 44px;
+  border: 0;
+  border-left: 1px solid var(--divider);
+  background: none;
+  font-weight: 700;
+  color: var(--text-subtle);
+  cursor: pointer;
+
+  .captain & {
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+}
+
+// Options
+
+.snake-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+
+  input {
+    flex-shrink: 0;
+    margin-top: 0.2rem;
+    width: 1.1rem;
+    height: 1.1rem;
+    cursor: pointer;
+  }
+
+  span { display: flex; flex-direction: column; gap: 0.15rem; }
+
+  small { color: var(--text-muted); }
+}
+
+// Sticky create bar
+
+.create-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem max(0.9rem, env(safe-area-inset-right)) calc(0.7rem + env(safe-area-inset-bottom)) max(0.9rem, env(safe-area-inset-left));
+  background: var(--surface);
+  box-shadow: 0 -4px 16px rgba(10, 30, 25, 0.12);
+
+  .action-btn { flex-shrink: 0; min-height: 44px; }
+}
+
+.create-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 0.85rem;
+}
+
+.size-hint {
+  font-weight: 700;
+
+  &.warn { color: #b07800; }
+
+  &:empty { display: none; }
+}
+
+.blocker {
+  color: var(--text-muted);
+
+  &:empty { display: none; }
+}

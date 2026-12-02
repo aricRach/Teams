@@ -13,7 +13,7 @@ import {PlayersDragDropTableService} from '../players/players-drag-drop-table/pl
 import {PopupsService} from 'ui';
 import {createMutation} from '../shared/optimistic/run-optimistic';
 import {TeamBuilderApiService} from './team-builder-api.service';
-import {filterBenchByName} from './utils/bench-search.util';
+import {filterPlayersByName} from '../utils/player-name-search.util';
 
 
 @Injectable()
@@ -134,10 +134,10 @@ export class TeamBuilderService {
   private readonly benchGuests = computed<Player[]>(() =>
     (this.teams()?.[this.bench]?.players ?? []).filter((player: Player) => player.isGuest));
   readonly benchCount = computed(() => this.benchRegulars().length);
-  readonly benchPlayers = computed(() => filterBenchByName(this.benchRegulars(), this.benchSearch()));
+  readonly benchPlayers = computed(() => filterPlayersByName(this.benchRegulars(), this.benchSearch()));
   readonly showNoBenchMatch = computed(() => this.benchCount() > 0 && this.benchPlayers().length === 0);
   readonly guestCount = computed(() => this.benchGuests().length);
-  readonly guestPlayers = computed(() => filterBenchByName(this.benchGuests(), this.benchSearch()));
+  readonly guestPlayers = computed(() => filterPlayersByName(this.benchGuests(), this.benchSearch()));
   readonly showNoGuestMatch = computed(() => this.guestCount() > 0 && this.guestPlayers().length === 0);
 
   // Guests: brought in with Add guest.

@@ -1,0 +1,96 @@
+<p class="intro">Choose who plays and 2 to 4 captains. Each captain picks a team live, in a random order.</p>
+
+<section class="captains">
+  <div class="section-head">
+    <h2>{{ createDraftSessionService.captainsHeading() }}</h2>
+  </div>
+  <ul class="captain-list">
+    @for (captain of createDraftSessionService.captains(); track captain.id) {
+    <li class="captain-card" [class.missing-email]="!captain.hasValidEmail">
+      <span class="captain-badge">C</span>
+      <div class="captain-info">
+        <strong>{{ captain.name }}</strong>
+        @if (createDraftSessionService.editingEmailId() === captain.id) {
+        <div class="email-edit">
+          <input type="email" placeholder="Captain's sign-in email" aria-label="Captain's email"
+            [value]="createDraftSessionService.emailDraft()" (input)="createDraftSessionService.emailDraft.set($any($event.target).value)"
+            (keyup.enter)="createDraftSessionService.saveEmail(captain.id)" (keyup.escape)="createDraftSessionService.cancelEditEmail()">
+          <button type="button" (click)="createDraftSessionService.saveEmail(captain.id)">Save</button>
+          <button type="button" (click)="createDraftSessionService.cancelEditEmail()">Cancel</button>
+        </div>
+        } @else if (captain.hasValidEmail) {
+        <button type="button" class="email-line" (click)="createDraftSessionService.startEditEmail(captain)">
+          <span class="email-text">{{ captain.email }}</span>
+          <img src="assets/icons/pencil.svg" alt="Change email" height="14" width="14">
+        </button>
+        } @else {
+        <button type="button" class="email-line email-needed" (click)="createDraftSessionService.startEditEmail(captain)">
+          Email needed: tap to add
+        </button>
+        }
+      </div>
+      <button type="button" class="remove-captain" [attr.aria-label]="'Remove ' + captain.name + ' as captain'"
+        (click)="createDraftSessionService.toggleCaptain(captain.id)">✕</button>
+    </li>
+    } @empty {
+    <li class="empty">Tap <span class="captain-badge inline">C</span> next to a player to make them a captain.</li>
+    }
+  </ul>
+</section>
+
+<section class="players">
+  <div class="section-head players-head">
+    <div class="players-title">
+      <h2>Players</h2>
+      <span class="selected-count">{{ createDraftSessionService.selectedCountText() }}</span>
+    </div>
+    <div class="selection-actions">
+      <button type="button" class="action-btn" (click)="createDraftSessionService.selectAll()">Select all</button>
+      <button type="button" class="action-btn" (click)="createDraftSessionService.unselectAll()">Unselect all</button>
+    </div>
+  </div>
+  <input type="search" class="player-search" placeholder="Search players" aria-label="Search players"
+    [value]="createDraftSessionService.search()" (input)="createDraftSessionService.search.set($any($event.target).value)">
+
+  @for (section of createDraftSessionService.playerSections(); track section.title) {
+  <h3>{{ section.title }}</h3>
+  <div class="player-grid">
+    @for (row of section.rows; track row.id) {
+    <div class="player-row" [class.selected]="row.isSelected" [class.captain]="row.isCaptain">
+      <button type="button" class="player-toggle" [attr.aria-pressed]="row.isSelected"
+        (click)="createDraftSessionService.togglePlayer(row.id)">
+        <span class="check" aria-hidden="true"></span>
+        <span class="player-name">{{ row.name }}</span>
+      </button>
+      <button type="button" class="captain-toggle" [attr.aria-pressed]="row.isCaptain"
+        [attr.aria-label]="'Make ' + row.name + ' a captain'" [disabled]="!row.canToggleCaptain"
+        (click)="createDraftSessionService.toggleCaptain(row.id)">C</button>
+    </div>
+    }
+  </div>
+  }
+
+  @if (createDraftSessionService.showNoMatch()) {
+  <p class="empty">No player matches “{{ createDraftSessionService.search() }}”.</p>
+  }
+</section>
+
+<section class="options">
+  <label class="snake-toggle">
+    <input type="checkbox" [checked]="createDraftSessionService.isSnakeMode()"
+      (change)="createDraftSessionService.isSnakeMode.set($any($event.target).checked)">
+    <span>
+      <strong>Snake order</strong>
+      <small>Picks go 1, 2, 3, then 3, 2, 1, so the last captain picks twice in a row. Fairer for whoever picks last.</small>
+    </span>
+  </label>
+</section>
+
+<div class="create-bar">
+  <div class="create-info">
+    <span class="size-hint" [class.warn]="!createDraftSessionService.sizeHint().isEven">{{ createDraftSessionService.sizeHint().text }}</span>
+    <span class="blocker">{{ createDraftSessionService.submitBlocker() }}</span>
+  </div>
+  <button type="button" class="action-btn active-btn" [disabled]="!createDraftSessionService.canCreate()"
+    [class.is-pending]="createDraftSessionService.createMutation.pending()" (click)="createDraftSessionService.createDraft()">Create draft</button>
+</div>

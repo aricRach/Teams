@@ -1,0 +1,36 @@
+<section class="session-card" [class.done]="createDraftSessionService.isSessionCompleted()">
+  <div class="session-head">
+    <h2>{{ createDraftSessionService.sessionHeading() }}</h2>
+    <span class="session-status">{{ createDraftSessionService.sessionStatus() }}</span>
+  </div>
+
+  <ol class="pick-order" aria-label="Pick order">
+    @for (chip of createDraftSessionService.sessionPickOrder(); track $index) {
+    <li [class.current]="chip.isCurrent">{{ chip.name }}</li>
+    }
+  </ol>
+
+  <p class="share-hint">Send this link to the captains. They sign in with the email you gave them and pick in turn.</p>
+  <div class="link-row">
+    <input type="text" readonly class="draft-link" aria-label="Draft link" [value]="createDraftSessionService.draftLink()"
+      (focus)="$any($event.target).select()">
+    <button type="button" class="action-btn" (click)="createDraftSessionService.copyLink()">Copy</button>
+    <button type="button" class="whatsapp-btn" aria-label="Share on WhatsApp" (click)="createDraftSessionService.shareOnWhatsApp()">
+      <img src="assets/icons/whatsapp.svg" alt="" width="28" height="28">
+    </button>
+  </div>
+
+  <div class="session-actions">
+    <a class="action-btn active-btn open-draft" [routerLink]="createDraftSessionService.draftRouterLink()">Open draft</a>
+    <button type="button" class="action-btn cancel-draft" [disabled]="createDraftSessionService.cancelMutation.pending()"
+      [class.is-pending]="createDraftSessionService.cancelMutation.pending()"
+      (click)="createDraftSessionService.isCancelConfirmVisible.set(true)">Cancel draft</button>
+  </div>
+</section>
+
+@if (createDraftSessionService.isCancelConfirmVisible()) {
+<app-modal heading="Cancel the draft?" submitLabel="Cancel draft" closeLabel="Keep it" [showCloseIcon]="false"
+  (submit)="createDraftSessionService.cancelDraft()" (close)="createDraftSessionService.isCancelConfirmVisible.set(false)">
+  The draft and its chat are deleted, and the captains' link stops working. The group's teams don't change.
+</app-modal>
+}

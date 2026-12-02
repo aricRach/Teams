@@ -1,85 +1,470 @@
-main {
-.teams {
-  display: flex;
-  justify-content: space-around;
+// Phone first: turn panel, your team full width, other teams two per row, the pool as chips,
+// and a sticky pick bar. --team-color / --team-ink come from the team's color (inline style).
+
+:host {
+  display: block;
+  --card-shadow: 0 1px 2px rgba(10, 30, 25, 0.06), 0 4px 14px rgba(10, 30, 25, 0.07);
 }
 
-  section.unassigned-players {
-      ul {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 1rem;
-        padding: 5px;
-        list-style: none;
+.draft-page {
+  max-width: var(--layout-data);
+  margin: 0 auto;
+  padding: 0.75rem 0.75rem 2rem;
 
-        li {
-          display: grid;
-        }
+  // Room for the sticky pick bar so it never covers the last chips.
+  &.has-pick-bar { padding-bottom: 6rem; }
+}
 
-        button {
-          cursor: pointer;
+// Turn panel
 
-          &:disabled {
-            cursor: not-allowed;
-          }
-        }
+.turn-panel {
+  padding: 0.85rem 1rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--border-strong);
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+  transition: border-color 0.3s, background 0.3s;
+
+  // Your turn: a solid green banner that pulses, so it can't be missed.
+  &.my-turn {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--on-primary);
+    animation: my-turn-pulse 1.8s infinite;
+
+    .progress, .snake-hint { color: rgba(255, 255, 255, 0.85); }
+
+    .pick-order li {
+      border-color: rgba(255, 255, 255, 0.6);
+      background: transparent;
+      color: var(--on-primary);
+
+      &.current { background: var(--on-primary); color: #00805f; animation: none; }
     }
   }
 
-.your-turn-text {
-  color: #ff5722;
-  font-weight: bold;
-  font-size: 1.5rem;
-  text-align: center;
-  animation: zoomPulse 3s infinite;
-  transition: transform 0.3s ease;
-}
-}
-@keyframes zoomPulse {
-  0%, 100% {
-    transform: scale(0.7);
-    opacity: 1;
-  }
-  50% {
-    transform: scale(1.1);
-    opacity: 0.8;
-  }
-}
-@keyframes blink {
-  0% { opacity: 0.2; }
-  20% { opacity: 1; }
-  100% { opacity: 0.2; }
+  &.done { border-left-color: var(--accent); }
 }
 
-.dots-loader {
+.turn-head {
   display: flex;
   align-items: baseline;
-  justify-content: center;
-  gap: 0.3rem;
+  justify-content: space-between;
+  gap: 0.5rem;
 
-  .dots-container {
-    display: flex;
-    gap: 2px;
+  h1 {
+    margin: 0;
+    font-size: 1.3rem;
   }
-  span {
-    width: 4px;
-    height: 4px;
-    background-color: #555;
+}
+
+.progress {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.turn-status {
+  margin: 0.35rem 0 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+
+  .my-turn & {
+    font-size: 1.5rem;
+    color: var(--on-primary);
+  }
+}
+
+@keyframes my-turn-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(0, 184, 148, 0.6); }
+  70% { box-shadow: 0 0 0 12px rgba(0, 184, 148, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(0, 184, 148, 0); }
+}
+
+// While someone else picks: bouncing dots, a pulsing chip and a glowing team card, so the page
+// never looks frozen.
+.waiting-dots {
+  display: none;
+  gap: 4px;
+  margin-left: 6px;
+  vertical-align: middle;
+
+  .waiting & { display: inline-flex; }
+
+  i {
+    width: 6px;
+    height: 6px;
     border-radius: 50%;
-    display: inline-block;
-    animation: blink 1.4s infinite;
+    background: var(--primary);
+    animation: waiting-bounce 1.2s infinite ease-in-out;
 
-    &:nth-child(2) {
-      animation-delay: 0.2s;
-    }
+    &:nth-child(2) { animation-delay: 0.15s; }
+    &:nth-child(3) { animation-delay: 0.3s; }
+  }
+}
 
-    &:nth-child(3) {
-      animation-delay: 0.4s;
+@keyframes waiting-bounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+  30% { transform: translateY(-5px); opacity: 1; }
+}
+
+@keyframes picking-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(0, 184, 148, 0.55); }
+  70% { box-shadow: 0 0 0 8px rgba(0, 184, 148, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(0, 184, 148, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waiting-dots i,
+  .pick-order li.current,
+  .team-card.picking,
+  .turn-panel.my-turn { animation: none; }
+}
+
+.pick-order {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 0.2rem 0.65rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    font-size: 0.85rem;
+    color: var(--text-muted);
+
+    &.mine { font-weight: 700; color: var(--text); }
+
+    &.current {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: var(--on-primary);
+      font-weight: 700;
+      animation: picking-pulse 1.6s infinite;
     }
   }
 }
 
-.completed-session {
-  color: #007bff;
-  text-decoration: underline;
+.snake-hint {
+  margin: 0.4rem 0 0;
+  font-size: 0.8rem;
+  color: var(--text-subtle);
+}
+
+.missing-hint {
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.finish-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  font-size: 0.9rem;
+}
+
+// Teams: yours spans the full row, the others sit two per row.
+
+// Phone: your team full width, the others two per row (a lone one fills its row).
+// Wider screens: every team side by side in equal columns, yours first.
+.teams {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+
+  @media (min-width: 720px) { flex-wrap: nowrap; }
+}
+
+.team-card {
+  flex: 1 1 calc(50% - 0.3rem);
+  min-width: 0;
+
+  @media (min-width: 720px) { flex: 1 1 0; }
+
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-radius: 12px;
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    height: 6px;
+    background: var(--team-color, var(--border-strong));
+  }
+
+  &.mine {
+    flex-basis: 100%;
+    outline: 2px solid var(--team-color, var(--primary));
+    outline-offset: -2px;
+
+    &::before { height: 10px; }
+
+    h2 { font-size: 1.15rem; }
+
+    @media (min-width: 720px) { flex: 1 1 0; }
+
+    // Phone: two name columns so a full-width card isn't one long list.
+    @media (max-width: 719px) {
+      .roster {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 0.75rem;
+
+        li:nth-child(2) { border-top-color: transparent; }
+      }
+    }
+  }
+
+  // The team that is picking right now.
+  &.picking {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+    animation: picking-pulse 1.6s infinite;
+  }
+
+  &.picking .team-head h2::after {
+    content: ' · picking';
+    font-weight: 400;
+    font-size: 0.8rem;
+    color: #00805f;
+  }
+}
+
+.team-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  padding: 0.5rem 0.7rem 0.3rem;
+
+  h2 {
+    min-width: 0;
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.team-count {
+  flex-shrink: 0;
+  min-width: 1.5rem;
+  padding: 0 0.4rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  font-size: 0.8rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.roster {
+  margin: 0;
+  padding: 0 0.7rem 0.6rem;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.3rem;
+    border-top: 1px solid var(--divider);
+    border-radius: 4px;
+    font-size: 0.9rem;
+    min-width: 0;
+
+    &:first-child { border-top-color: transparent; }
+  }
+
+  // A new element appears for each pick, so the animation runs once per pick.
+  .just-picked { animation: just-picked 3s ease-out; }
+}
+
+.player-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.captain-badge {
+  flex-shrink: 0;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 50%;
+  background: var(--team-color, var(--text-muted));
+  color: var(--team-ink, #fff);
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1.05rem;
+  text-align: center;
+}
+
+@keyframes just-picked {
+  0%, 40% { background: #fff3b0; }
+  100% { background: transparent; }
+}
+
+// Pool
+
+.pool-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 0.5rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+}
+
+.pool-count {
+  margin-left: 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.pool-hint {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+
+  &:empty { display: none; }
+}
+
+.pool-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+  gap: 0.5rem;
+}
+
+.pool-chip {
+  min-height: 44px;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.15s, background 0.15s, transform 0.15s;
+
+  &:hover:not(:disabled) { border-color: var(--primary); }
+
+  &.selected {
+    border: 2px solid var(--primary);
+    background: #e6f8f2;
+    font-weight: 700;
+    transform: scale(1.03);
+  }
+
+  // Not your turn: readable, just not tappable.
+  &:disabled {
+    cursor: default;
+    color: var(--text-muted);
+    background: var(--surface-raised);
+  }
+}
+
+// Sticky pick bar
+
+.pick-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.75rem max(0.75rem, env(safe-area-inset-right)) calc(0.75rem + env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+  background: var(--surface);
+  box-shadow: 0 -4px 16px rgba(10, 30, 25, 0.12);
+}
+
+.pick-cancel {
+  padding: 0 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  font: inherit;
+  cursor: pointer;
+}
+
+.pick-confirm {
+  flex: 1;
+  min-height: 48px;
+  font-size: 1.05rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Chat: a round button docked bottom right (the chat lib places it top right by default, next to the
+// header's admin button). It moves up when the pick bar is showing.
+.chat-dock {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  z-index: 30;
+  width: 56px;
+  height: 56px;
+  transition: bottom 0.2s;
+
+  &.above-pick-bar { bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+
+  // The chat lib's own button and box live inside its component, so they are styled from here.
+  ::ng-deep .chat-btn {
+    width: 56px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--primary);
+    box-shadow: 0 4px 14px rgba(10, 30, 25, 0.25);
+
+    img { filter: brightness(0) invert(1); }
+
+    &:hover { transform: scale(1.06); }
+  }
+
+  ::ng-deep .chat-box {
+    bottom: 66px;
+    right: 0;
+    max-width: calc(100vw - 2rem);
+  }
+}
+
+// Your turn: the players to pick from are outlined too.
+.pool.my-turn {
+  padding: 0.75rem;
+  border: 2px solid var(--primary);
+  border-radius: 12px;
+  background: #f2fbf8;
 }
