@@ -4,12 +4,12 @@ import { PlayersService } from '../../players/players.service';
 import { MatchEventsApiService } from '../services/match-events-api.service';
 import { MatchRecord } from '../models/match-event.model';
 import { createMutation } from '../../shared/optimistic/run-optimistic';
-import { buildMatchDay, matchDayKey } from './utils/match-day.util';
+import { buildMatchDay } from './utils/match-day.util';
 
-// The page's matches and its selected match, or null while a match is being edited (the day actions are hidden then).
+// The page's matches and its chosen day, or null while a match is being edited (the day actions are hidden then).
 export interface MatchDaySelection {
   matches: MatchRecord[];
-  selectedMatch: MatchRecord | null;
+  dayKey: string;
 }
 
 // Voids a whole day of matches, so it stops counting in the statistics, or restores it.
@@ -21,7 +21,7 @@ export class MatchDayVoidService {
   private modalsService = inject(ModalsService);
   private popupsService = inject(PopupsService);
 
-  // Set once by the page with connect(), since the page owns the matches and the selected match.
+  // Set once by the page with connect(), since the page owns the matches and the chosen day.
   private readonly selection = signal<Signal<MatchDaySelection | null>>(signal(null));
   private readonly confirmOpen = signal(false);
 
@@ -39,8 +39,7 @@ export class MatchDayVoidService {
 
   readonly matchDay = computed(() => {
     const selection = this.selection()();
-    const dayKey = matchDayKey(selection?.selectedMatch ?? null);
-    return selection && dayKey ? buildMatchDay(selection.matches, dayKey) : null;
+    return selection?.dayKey ? buildMatchDay(selection.matches, selection.dayKey) : null;
   });
 
   // Not while a match of that day is still live: it would end as completed and count for a voided day.
@@ -62,7 +61,7 @@ export class MatchDayVoidService {
     const count = day.completedMatchIds.length;
     this.confirm({
       title: `Void the whole day ${day.dayKey}?`,
-      description: `All ${count} ${count === 1 ? 'match' : 'matches'} played that day, not just the selected one, ` +
+      description: `All ${count} ${count === 1 ? 'match' : 'matches'} played that day ` +
         'stop counting in every statistic: games, wins, goals, Leaders, Team of the Week and fantasy. ' +
         'You can restore the day here later.',
       confirmBtn: 'void day',

@@ -1,3 +1,12 @@
+// The time boxes match the selects next to them (shared select style in styles/_forms.scss).
+.time-input {
+  padding: 6px 10px;
+  font: inherit;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background-color: var(--surface);
+}
+
 .controls,
 .add-row {
   display: flex;
@@ -10,13 +19,6 @@
 .controls {
   select {
     flex: 1 1 100%;
-    min-width: 0;
-    padding: 6px 10px;
-    border: 1px solid #ced4da;
-    border-radius: 6px;
-    background-color: #fff;
-    font-size: inherit;
-    cursor: pointer;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -112,11 +114,6 @@
   min-width: 50px;
 }
 
-.danger {
-  background: #c0392b;
-  color: #fff;
-}
-
 .empty {
   color: #777;
   font-style: italic;
@@ -148,8 +145,14 @@
     margin-bottom: 12px;
   }
 
+  // Label above a full-width select, so the fields of a row line up whatever their text.
   label {
-    margin-right: 5px
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  select {
+    width: 100%;
   }
 }
 
@@ -178,21 +181,6 @@
   font-size: 0.9em;
 }
 
-button.primary {
-  background: #27ae60;
-  color: white;
-}
-
-button.edit-btn {
-  background: #2980b9;
-  color: white;
-}
-
-button[disabled] {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 .time-input-container {
   display: flex;
   flex-direction: column;
@@ -215,7 +203,7 @@ input.invalid {
 }
 
 .time-input {
-  width: 60px;
+  width: 64px;
 }
 
 .og-tag {
@@ -234,12 +222,25 @@ input.invalid {
 .lineup {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
   margin-bottom: 10px;
+}
+
+// The add select sits by the team name, so adding a player doesn't move it down as the chips wrap.
+.lineup-header {
+  display: flex;
+  flex-wrap: wrap; // on a narrow screen the autocomplete drops under the team name instead of overflowing
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 .lineup-team {
   font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .lineup-players {
@@ -270,13 +271,15 @@ input.invalid {
   color: #666;
 }
 
+// Like the add-player picker on Player Stats.
 .lineup-add {
-  padding: 3px 8px;
-  border: 1px dashed #adb5bd;
-  border-radius: 999px;
-  background: #fff;
-  font-size: 0.9em;
-  cursor: pointer;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .info-box {
@@ -304,4 +307,30 @@ input.invalid {
   font-size: 0.8em;
   color: #666;
   align-self: center;
+}
+
+// .controls sets display: flex, which would beat the [hidden] attribute.
+.controls[hidden] {
+  display: none;
+}
+
+.day-controls {
+  select {
+    flex: 1 1 160px;
+  }
+
+  .add-game-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+
+// Turns the warning colour while the goals don't match the chosen result.
+.score-line {
+  margin-bottom: 12px;
+  font-weight: 600;
+
+  &.mismatch {
+    color: #856404;
+  }
 }

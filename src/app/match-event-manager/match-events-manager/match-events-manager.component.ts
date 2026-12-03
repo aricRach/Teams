@@ -6,9 +6,9 @@ import { PlayersService } from '../../players/players.service';
 import { MatchEventsApiService } from '../services/match-events-api.service';
 import { MatchEventsManagerService } from '../services/match-events-manager.service';
 import { Auth, authState } from '@angular/fire/auth';
-import { PopupsService } from 'ui';
+import { AutoCompleteComponent, PopupsService } from 'ui';
 import { DatePipe } from '@angular/common';
-import { formatElapsedMsAsMmSs, parseMmSsToMinute, parseMmSsToMs, toDisplayMinute } from '../utils/timer-display';
+import { elapsedMsToGameMinute, formatElapsedMsAsMmSs, GOAL_TIME_PATTERN, parseGoalTimeToMs, toDisplayMinute } from '../utils/timer-display';
 import { MatchEventRecord, MatchRecord, MatchStatus } from '../models/match-event.model';
 import { isScoringEvent } from '../utils/scoring.util';
 import { formatTeamLabel } from '../../utils/team-label.util';
@@ -16,12 +16,16 @@ import { FormLayoutComponent } from '../../shared/layouts/form-layout/form-layou
 import { MatchLineupService } from './match-lineup.service';
 import { RosterPlayer } from './utils/lineup-roster.util';
 import { MatchDayVoidService } from './match-day-void.service';
+import { MatchDayFilterService } from './match-day-filter.service';
+import { AddMatchService } from './add-match.service';
+import { goalsMatchResult, scoreText } from './utils/goal-result.util';
+import { timerMsAfterSameTimeGoals } from './utils/goal-order.util';
 
 @Component({
   selector: 'app-match-events-manager',
   standalone: true,
-  imports: [FormField, FormLayoutComponent],
-  providers: [DatePipe, MatchLineupService, MatchDayVoidService],
+  imports: [FormField, FormLayoutComponent, AutoCompleteComponent],
+  providers: [DatePipe, MatchLineupService, MatchDayVoidService, MatchDayFilterService, AddMatchService],
   templateUrl: './match-events-manager.component.html',
   styleUrl: './match-events-manager.component.scss'
 })
@@ -34,6 +38,8 @@ export class MatchEventsManagerComponent {
   private datePipe = inject(DatePipe);
   protected matchLineupService = inject(MatchLineupService);
   protected matchDayVoidService = inject(MatchDayVoidService);
+  protected matchDayFilterService = inject(MatchDayFilterService);
+  protected addMatchService = inject(AddMatchService);
 
   user = toSignal(authState(this.auth));
 
@@ -62,11 +68,12 @@ export class MatchEventsManagerComponent {
   matches = computed(() => (this.matchesResource.value() ?? []) as MatchRecord[]);
 
   matchOptions = computed(() => {
-    return this.matches().map((match) => {
+    return this.matchDayFilterService.dayMatches().map((match) => {
       let label = '';
       const matchId = match.id ?? 'Unknown-ID';
       if (match.createdAt?.seconds) {
-        label = this.datePipe.transform(match.createdAt.seconds * 1000, 'dd/MM/yyyy HH:mm') || matchId;
+        // The day is chosen in the date picker, so the time is enough here.
+        label = this.datePipe.transform(match.createdAt.seconds * 1000, 'HH:mm') || matchId;
       } else {
         label = matchId;
       }
@@ -95,10 +102,10 @@ export class MatchEventsManagerComponent {
     this.currentMatch()?.mode === 'league' ? 'league' : 'single'
   );
 
-  // The matches update live (e.g. after Void day or a save), so keep the selected match while it still exists
-  // instead of jumping back to the newest one.
+  // The matches update live (e.g. after Void day or a save), so keep the selected match while it's still on the chosen
+  // day instead of jumping back to the newest one. Choosing another day selects its newest match.
   selectedMatchId = linkedSignal<MatchRecord[], string>({
-    source: this.matches,
+    source: this.matchDayFilterService.dayMatches,
     computation: (matches, previous) =>
       previous && matches.some(match => match.id === previous.value) ? previous.value : matches[0]?.id ?? ''
   });
@@ -205,7 +212,41 @@ export class MatchEventsManagerComponent {
     return Array.from(uniqueTeams).sort();
   });
 
+  // The two teams of the match in the form: the picked teams of an added game, or the teams of the edited match.
+  private editedMatchTeams = computed(() =>
+    this.addMatchService.isAdding() ? this.addMatchService.teamKeys() : this.getMatchTeams(this.localMatch()));
+
+  // The form for an existing match's status and result. An added game has its own (teams only, the result comes from the goals).
+  showEditMatchForm = computed(() => this.isEditingMatch() && !!this.localMatch() && !this.addMatchService.isAdding());
+
+  canAddGoals = computed(() => this.isEditingMatch() && !this.editingEvent() && this.localMatch()?.status !== 'abandoned'
+    && (!this.addMatchService.isAdding() || this.addMatchService.hasBothTeams()));
+
+  showEventsList = computed(() => !!this.selectedMatchId() || this.addMatchService.isAdding());
+
+  canSaveAddedMatch = computed(() => this.addMatchService.hasBothTeams() && this.isTallyConsistent()
+    && !this.matchLineupService.problem() && !this.addMatchService.saving() && !this.editingEvent());
+
+  // The score as the goals stand, shown under the result of a completed match being edited or added.
+  showScore = computed(() => this.isEditingMatch() && this.draftMatchModel().status === 'completed' && this.editedMatchTeams().length === 2);
+
+  // Team names as they were on the match's day, like the match picker and "Who played" show them.
+  score = computed(() => {
+    const match = this.localMatch();
+    const labelOf = this.addMatchService.isAdding() || !match
+      ? this.addMatchService.teamLabelOf
+      : (teamKey: string) => this.matchTeamLabelOf(teamKey, match);
+    return scoreText(this.editedMatchTeams(), this.goalEvents(), labelOf);
+  });
+
+  // In a draw neither team won, so the two selects of an added game are just its teams.
+  addedTeamLabels = computed(() => this.draftMatchModel().gameStatus === 'draw' ? ['Team A', 'Team B'] : ['Winner', 'Loser']);
+
   isTallyConsistent = computed(() => {
+    if (this.addMatchService.isAdding()) {
+      return !this.addMatchService.hasBothTeams()
+        || goalsMatchResult(this.addMatchService.teamKeys(), this.goalEvents(), this.draftMatchModel().gameStatus);
+    }
     const match = this.currentMatch();
     if (!match || match.status !== 'completed') return true;
 
@@ -246,34 +287,44 @@ export class MatchEventsManagerComponent {
     this.selectedMatchId();
     const event = this.editingEvent();
     if (event) {
-      const timerMs = event.payload?.['timerMs'] as number | undefined;
-      const time = timerMs != null
-        ? formatElapsedMsAsMmSs(timerMs)
-        : `${String(event.minute || 0).padStart(2, '0')}:00`;
-      return { playerId: event.playerId || '', time };
+      return { playerId: event.playerId || '', time: this.goalTimeText(event) };
     }
-    return { playerId: '', time: '00:00' };
+    return { playerId: '', time: '' };
   });
+
+  // A goal's time as the edit box shows it.
+  private goalTimeText(event: MatchEventRecord): string {
+    const timerMs = event.payload?.['timerMs'] as number | undefined;
+    return timerMs != null
+      ? formatElapsedMsAsMmSs(timerMs)
+      : `${String(event.minute || 0).padStart(2, '0')}:00`;
+  }
+
+  // The minute and timer of a typed goal time, placed after the other goals at that time so entry order is kept.
+  private typedGoalTime(time: string, otherGoals: MatchEventRecord[]): Pick<MatchEventRecord, 'minute' | 'payload'> {
+    const timerMs = timerMsAfterSameTimeGoals(parseGoalTimeToMs(time), otherGoals);
+    return { minute: elapsedMsToGameMinute(timerMs), payload: { timerMs } };
+  }
 
   eventForm = form(this.eventModel, (fields) => {
     required(fields.playerId);
-    pattern(fields.time, /^\d{1,3}:[0-5]\d$/);
+    pattern(fields.time, GOAL_TIME_PATTERN);
   });
 
   ownGoalModel = linkedSignal<{ playerId: string; time: string }>(() => {
     this.selectedMatchId();
-    return { playerId: '', time: '00:00' };
+    return { playerId: '', time: '' };
   });
 
   ownGoalForm = form(this.ownGoalModel, (fields) => {
     required(fields.playerId);
-    pattern(fields.time, /^\d{1,3}:[0-5]\d$/);
+    pattern(fields.time, GOAL_TIME_PATTERN);
   });
 
   ownGoalBeneficiaryTeam = computed(() => {
     const player = this.rosterPlayers().find((p) => p.id === this.ownGoalModel().playerId);
     if (!player?.team) return '';
-    return this.getMatchTeams(this.currentMatch()).find((team) => team !== player.team) ?? '';
+    return this.editedMatchTeams().find((team) => team !== player.team) ?? '';
   });
 
 
@@ -307,13 +358,14 @@ export class MatchEventsManagerComponent {
   activePlayerNames = computed(() => this.rosterPlayers().map((player) => player.name));
 
   constructor() {
+    this.matchDayFilterService.connect(this.matches);
     // The day actions are hidden while a match is being edited.
     this.matchDayVoidService.connect(computed(() => this.isEditingMatch()
       ? null
-      : { matches: this.matches(), selectedMatch: this.currentMatch() }));
+      : { matches: this.matches(), dayKey: this.matchDayFilterService.selectedDayKey() }));
     // The teams of the match being edited are the ones whose lineups are shown and saved.
     this.matchLineupService.connect(computed(() => ({
-      teamKeys: this.getMatchTeams(this.localMatch()),
+      teamKeys: this.editedMatchTeams(),
       goalEvents: this.goalEvents(),
       isCompleted: this.draftMatchModel().status === 'completed'
     })));
@@ -327,6 +379,39 @@ export class MatchEventsManagerComponent {
     return `${toDisplayMinute(event.minute) ?? '-'}'`;
   }
 
+  onSelectDay(dayKey: string) {
+    if (this.isEditingMatch()) {
+      this.cancelEditingMatch();
+    }
+    this.matchDayFilterService.selectedDayKey.set(dayKey);
+  }
+
+  // Opens the form for a finished game on the chosen day. Nothing is saved until "Add Game".
+  startAddingMatch() {
+    if (this.isEditingMatch() || !this.matchDayFilterService.canAddGame()) return;
+    const { day, lineups } = this.addMatchService.start(this.matchDayFilterService.dayMatches());
+    this.localMatch.set({ status: 'completed', mode: day.mode, createdBy: '' });
+    this.localEvents.set([]);
+    this.matchLineupService.startNew(lineups, day.teamAliasSnapshot);
+    this.isEditingMatch.set(true);
+  }
+
+  saveAddedMatch() {
+    if (!this.canSaveAddedMatch()) return;
+    this.addMatchService.save(
+      this.draftMatchModel().mode,
+      this.draftMatchModel().gameStatus,
+      this.goalEvents(),
+      (teamKey) => this.matchLineupService.lineupFor(teamKey),
+      (matchId) => {
+        // Back is disabled while saving, but only close the form if it's still this add form.
+        if (!this.addMatchService.isAdding()) return;
+        this.cancelEditingMatch();
+        this.selectedMatchId.set(matchId);
+      }
+    );
+  }
+
   onSelectMatch(matchId: string) {
     if (this.isEditingMatch()) {
       this.cancelEditingMatch();
@@ -335,17 +420,12 @@ export class MatchEventsManagerComponent {
   }
 
   addForgottenGoalEvent() {
-    const groupId = this.playersService.selectedGroup()?.id;
-    const matchId = this.selectedMatchId();
-
-    if (!groupId || !matchId || this.eventForm().invalid()) {
-      if (this.eventForm().invalid()) {
-        const timeErrors = this.eventForm.time().errors();
-        if (timeErrors && timeErrors.length > 0 && timeErrors.some(e => e.kind === 'PATTERN')) {
-          this.popupsService.addErrorPopOut('Invalid time format. Use MM:SS (e.g. 12:34)');
-        } else {
-          this.popupsService.addErrorPopOut('Please select a player.');
-        }
+    if (this.eventForm().invalid()) {
+      const timeErrors = this.eventForm.time().errors();
+      if (timeErrors && timeErrors.length > 0 && timeErrors.some(e => e.kind === 'PATTERN')) {
+        this.popupsService.addErrorPopOut('Invalid time. Type the minute (e.g. 12) or MM:SS (e.g. 12:34).');
+      } else {
+        this.popupsService.addErrorPopOut('Please select a player.');
       }
       return;
     }
@@ -359,7 +439,6 @@ export class MatchEventsManagerComponent {
       return;
     }
 
-    const minute = parseMmSsToMinute(timeStr);
 
     const currentUser = this.auth.currentUser;
     const createdBy = currentUser?.email ?? currentUser?.uid ?? '';
@@ -375,21 +454,17 @@ export class MatchEventsManagerComponent {
       playerId: player.id,
       playerNameSnapshot: player.name,
       teamKey: player.team,
-      minute,
-      payload: { timerMs: parseMmSsToMs(timeStr) }
+      ...this.typedGoalTime(timeStr, this.goalEvents())
     };
 
     this.localEvents.update((list: MatchEventRecord[]) => [...list, newEvent]);
 
-    this.eventModel.set({ playerId: '', time: '00:00' });
+    this.eventModel.set({ playerId: '', time: '' });
   }
 
   addForgottenOwnGoalEvent() {
-    const groupId = this.playersService.selectedGroup()?.id;
-    const matchId = this.selectedMatchId();
-
-    if (!groupId || !matchId || this.ownGoalForm().invalid()) {
-      this.popupsService.addErrorPopOut('Pick the conceding player and a valid MM:SS time.');
+    if (this.ownGoalForm().invalid()) {
+      this.popupsService.addErrorPopOut('Pick the conceding player and a valid time (e.g. 12 or 12:34).');
       return;
     }
 
@@ -420,12 +495,11 @@ export class MatchEventsManagerComponent {
       playerId: player.id,
       playerNameSnapshot: player.name,
       teamKey: beneficiaryTeamKey,
-      minute: parseMmSsToMinute(time),
-      payload: { timerMs: parseMmSsToMs(time) }
+      ...this.typedGoalTime(time, this.goalEvents())
     };
 
     this.localEvents.update((list: MatchEventRecord[]) => [...list, newEvent]);
-    this.ownGoalModel.set({ playerId: '', time: '00:00' });
+    this.ownGoalModel.set({ playerId: '', time: '' });
   }
 
   startEdit(event: MatchEventRecord) {
@@ -436,12 +510,8 @@ export class MatchEventsManagerComponent {
     this.editingEvent.set(null);
   }
 
+  // Goal edits change only the local list; Save All Changes / Add Game writes them.
   saveEdit(event: MatchEventRecord) {
-    const eventId = event.id;
-    const groupId = this.playersService.selectedGroup()?.id;
-    const matchId = this.selectedMatchId();
-    if (!groupId || !matchId) return;
-
     if (this.eventForm().invalid()) {
       this.popupsService.addErrorPopOut('Invalid time format or missing player.');
       return;
@@ -461,8 +531,10 @@ export class MatchEventsManagerComponent {
       playerId: player.id,
       playerNameSnapshot: player.name,
       teamKey: event.type === 'own_goal' ? event.teamKey : player.team,
-      minute: parseMmSsToMinute(timeStr),
-      payload: { timerMs: parseMmSsToMs(timeStr) }
+      // An emptied or unchanged time box keeps the goal's time (and its place among goals at the same time).
+      ...(timeStr && timeStr !== this.goalTimeText(event)
+        ? this.typedGoalTime(timeStr, this.goalEvents().filter(goal => goal !== event))
+        : {})
     };
 
     this.localEvents.update((list: MatchEventRecord[]) =>
@@ -473,11 +545,6 @@ export class MatchEventsManagerComponent {
   }
 
   removeEvent(event: MatchEventRecord) {
-    const eventId = event.id;
-    const groupId = this.playersService.selectedGroup()?.id;
-    const matchId = this.selectedMatchId();
-    if (!groupId || !matchId) return;
-
     this.localEvents.update((list: MatchEventRecord[]) => list.filter((e) => e !== event));
   }
 
@@ -495,6 +562,10 @@ export class MatchEventsManagerComponent {
     this.localMatch.set(null);
     this.localEvents.set([]);
     this.matchLineupService.reset();
+    this.addMatchService.reset();
+    // A goal left mid-edit (Edit, then Back) would otherwise keep the add-goal rows hidden in the next form.
+    this.editingEvent.set(null);
+    this.ownGoalModel.set({ playerId: '', time: '' });
   }
 
   async saveEditingMatch() {

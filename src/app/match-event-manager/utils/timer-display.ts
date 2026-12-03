@@ -15,21 +15,12 @@ export function toDisplayMinute(minute: number | null | undefined): number | nul
   return minute == null ? null : minute + 1;
 }
 
-export function isValidMmSs(value: string): boolean {
-  if (!value) return false;
-  return /^\d{1,3}:[0-5]\d$/.test(value);
-}
+/** A goal time typed by hand: the minute ("12"), the clock ("12:45"), or empty for 00:00. */
+export const GOAL_TIME_PATTERN = /^(\d{1,3}(:[0-5]\d)?)?$/;
 
-export function parseMmSsToMinute(value: string): number {
-  if (!isValidMmSs(value)) return 0;
-  const [mm] = value.split(':');
-  return parseInt(mm, 10);
-}
-
-export function parseMmSsToMs(value: string): number {
-  if (!isValidMmSs(value)) return 0;
-  const [mm, ss] = value.split(':');
-  const minutes = parseInt(mm, 10);
-  const seconds = parseInt(ss, 10);
-  return (minutes * 60 + seconds) * 1000;
+// Elapsed ms of a typed goal time, as the clock read: "12" is 12:00, so Match Events shows what was typed.
+export function parseGoalTimeToMs(value: string): number {
+  if (!value || !GOAL_TIME_PATTERN.test(value)) return 0;
+  const [minutes, seconds = '0'] = value.split(':');
+  return (parseInt(minutes, 10) * 60 + parseInt(seconds, 10)) * 1000;
 }
