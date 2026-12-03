@@ -22,13 +22,10 @@
   font-weight: 500;
 }
 
+// The look comes from the shared select style (styles/_forms.scss); a page filter is just a bit bigger.
 .manager-filter-select {
   padding: 8px 16px;
   font-size: 1rem;
-  border-radius: var(--radius-card);
-  border: 1px solid var(--border);
-  background-color: var(--surface);
-  cursor: pointer;
 }
 
 .points-heading {

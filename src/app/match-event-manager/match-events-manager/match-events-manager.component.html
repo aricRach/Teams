@@ -1,5 +1,61 @@
 <app-form-layout heading="Match Events">
-  <div class="controls">
+  <div class="controls day-controls" [hidden]="!matchDayFilterService.dayOptions().length">
+    <label for="daySelect">Date</label>
+    <select id="daySelect" [value]="matchDayFilterService.selectedDayKey()" [disabled]="isEditingMatch()"
+      (change)="onSelectDay($any($event.target).value)">
+      @for (day of matchDayFilterService.dayOptions(); track day.dayKey) {
+      <option [value]="day.dayKey">{{ day.label }}</option>
+      }
+    </select>
+    @if (matchDayFilterService.canAddGame() && !isEditingMatch()) {
+    <button type="button" class="action-btn active-btn add-game-btn" (click)="startAddingMatch()">+ Add game</button>
+    }
+  </div>
+
+  @if (addMatchService.isAdding()) {
+  <div class="edit-match-form">
+    <h4>Adding a game on {{ matchDayFilterService.selectedDayLabel() }}</h4>
+    <div>
+      <div>
+        <label>Type</label>
+        <select [formField]='draftMatchForm.gameStatus' (change)='updateLocalMatch({gameStatus: $any($event.target).value})'>
+          <option value="decided">Decided</option>
+          <option value="draw">Draw</option>
+        </select>
+      </div>
+      <div>
+        <label>Mode</label>
+        <select [formField]='draftMatchForm.mode' (change)='updateLocalMatch({mode: $any($event.target).value})'>
+          <option value="single">Single</option>
+          <option value="league">League</option>
+        </select>
+      </div>
+    </div>
+    <div>
+      <div>
+        <label>{{ addedTeamLabels()[0] }}</label>
+        <select #teamASelect (change)="addMatchService.setTeam(0, teamASelect.value)">
+          <option value="" disabled [selected]="!addMatchService.teamSlots()[0]">Pick a team</option>
+          @for (team of addMatchService.teamAOptions(); track team) {
+          <option [value]="team" [selected]="team === addMatchService.teamSlots()[0]">{{ addMatchService.teamLabelOf(team) }}</option>
+          }
+        </select>
+      </div>
+      <div>
+        <label>{{ addedTeamLabels()[1] }}</label>
+        <select #teamBSelect (change)="addMatchService.setTeam(1, teamBSelect.value)">
+          <option value="" disabled [selected]="!addMatchService.teamSlots()[1]">Pick a team</option>
+          @for (team of addMatchService.teamBOptions(); track team) {
+          <option [value]="team" [selected]="team === addMatchService.teamSlots()[1]">{{ addMatchService.teamLabelOf(team) }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  </div>
+  }
+
+  <!-- Hidden, not removed, while adding a game: its badge and Edit button have their own @if. -->
+  <div class="controls" [hidden]="addMatchService.isAdding()">
     <label for="matchSelect">Match</label>
     <select id="matchSelect" [value]="selectedMatchId()" (change)="onSelectMatch($any($event.target).value)">
       @for (option of matchOptions(); track option.id) {
@@ -13,18 +69,18 @@
     <span class="match-full-label">{{ selectedMatchLabel() }}</span>
     }
     @if (!isEditingMatch() && selectedMatchId()) {
-    <button class="edit-btn" (click)='startEditingMatch()'>Edit Match Result & Stats</button>
+    <button class="action-btn active-btn edit-btn" (click)='startEditingMatch()'>Edit Match Result & Stats</button>
     }
   </div>
 
   <div class="day-actions">
     @if (matchDayVoidService.showVoidDay()) {
-    <button type="button" class="danger" [disabled]="matchDayVoidService.busy()"
+    <button type="button" class="alert-btn active-btn" [disabled]="matchDayVoidService.busy()"
       (click)="matchDayVoidService.voidDay()">{{ matchDayVoidService.voidDayLabel() }}</button>
-    <span class="day-hint">Not just this match: every match of that day stops counting in all statistics.</span>
+    <span class="day-hint">Every match of this day stops counting in all statistics.</span>
     }
     @if (matchDayVoidService.showRestoreDay()) {
-    <button type="button" [disabled]="matchDayVoidService.busy()"
+    <button type="button" class="active-btn" [disabled]="matchDayVoidService.busy()"
       (click)="matchDayVoidService.restoreDay()">{{ matchDayVoidService.restoreDayLabel() }}</button>
     <span class="day-hint">Every voided match of that day counts in the statistics again.</span>
     }
@@ -33,7 +89,7 @@
     }
   </div>
 
-  @if (isEditingMatch() && localMatch()) {
+  @if (showEditMatchForm()) {
   <div class="edit-match-form">
     <h4>Editing Match Result</h4>
     <div>
@@ -97,12 +153,31 @@
   </div>
   }
 
+  @if (showScore()) {
+  <div class="score-line" [class.mismatch]="!isTallyConsistent()">Score: {{ score() }}</div>
+  }
+
+  @if (addMatchService.isAdding() && !isTallyConsistent()) {
+  <div class="warning-box">
+    ⚠️ Warning: The goal tally ({{goalEvents().length}} goals) does not match the selected result.
+    Please add or remove goal events to align with the winner/draw status.
+  </div>
+  }
+
   @if (matchLineupService.showLineups()) {
   <div class="lineups">
     <h4>Who played</h4>
     @for (lineup of matchLineupService.views(); track lineup.teamKey) {
     <div class="lineup">
-      <span class="lineup-team">{{ lineup.label }}</span>
+      <div class="lineup-header">
+        <span class="lineup-team">{{ lineup.label }}</span>
+        <!-- The picked player leaves the options, so the autocomplete clears itself for the next pick (as on Player Stats). -->
+        <label class="lineup-add">
+          <span>+ Add player</span>
+          <app-auto-complete inputValue="" [options]="lineup.addOptions"
+            (optionSelected)="matchLineupService.addToLineup(lineup.teamKey, $event.value)" />
+        </label>
+      </div>
       <div class="lineup-players">
         @for (player of lineup.players; track player.id) {
         <span class="lineup-chip">
@@ -111,12 +186,6 @@
             (click)="matchLineupService.removeFromLineup(lineup.teamKey, player.id)">&times;</button>
         </span>
         }
-        <select class="lineup-add" #addSelect (change)="matchLineupService.addToLineup(lineup.teamKey, addSelect.value); addSelect.value = ''">
-          <option value="" selected>+ Add player</option>
-          @for (player of lineup.addOptions; track player.id) {
-          <option [value]="player.id">{{ player.name }}</option>
-          }
-        </select>
       </div>
     </div>
     }
@@ -131,9 +200,9 @@
   <div class="warning-box">⚠️ {{ matchLineupService.problem() }}</div>
   }
 
-  @if(selectedMatchId() && isEditingMatch() && !editingEvent() && localMatch()?.status !== 'abandoned') {
+  @if(canAddGoals()) {
   <div class="add-row add-forgotten">
-    <label class="add-label">Add missed goal</label>
+    <label class="add-label">Add goal</label>
     <select [formField]="eventForm.playerId">
       <option value="" disabled selected>Player</option>
       @for (player of rosterPlayers(); track player.id) {
@@ -142,14 +211,14 @@
     </select>
 
     <div class="time-input-container">
-      <input type="text" placeholder="MM:SS" class="time-input"
+      <input type="text" placeholder="Min" class="time-input"
         [class.invalid]="eventForm.time().invalid() && eventForm.time().dirty()" [formField]="eventForm.time" />
       @if (eventForm.time().invalid() && eventForm.time().dirty()) {
-      <span class="error-msg">Format MM:SS (e.g. 12:45)</span>
+      <span class="error-msg">Minute (e.g. 12) or MM:SS (e.g. 12:45)</span>
       }
     </div>
 
-    <button type="button" [disabled]="eventForm().invalid()" (click)="addForgottenGoalEvent()">Add</button>
+    <button type="button" class="action-btn active-btn" [disabled]="eventForm().invalid()" (click)="addForgottenGoalEvent()">Add</button>
   </div>
 
   <div class="add-row add-forgotten">
@@ -166,18 +235,18 @@
     }
 
     <div class="time-input-container">
-      <input type="text" placeholder="MM:SS" class="time-input"
+      <input type="text" placeholder="Min" class="time-input"
         [class.invalid]="ownGoalForm.time().invalid() && ownGoalForm.time().dirty()" [formField]="ownGoalForm.time" />
       @if (ownGoalForm.time().invalid() && ownGoalForm.time().dirty()) {
-      <span class="error-msg">Format MM:SS (e.g. 12:45)</span>
+      <span class="error-msg">Minute (e.g. 12) or MM:SS (e.g. 12:45)</span>
       }
     </div>
 
-    <button type="button" [disabled]="ownGoalForm().invalid()" (click)="addForgottenOwnGoalEvent()">Add OG</button>
+    <button type="button" class="action-btn active-btn" [disabled]="ownGoalForm().invalid()" (click)="addForgottenOwnGoalEvent()">Add OG</button>
   </div>
   }
 
-  @if (selectedMatchId()) {
+  @if (showEventsList()) {
   <div class="events-list">
     @if(goalEvents().length === 0) {
     <div class="empty">No goal events for this match yet.</div>
@@ -198,11 +267,11 @@
         <input type="text" class="time-input" [class.invalid]="eventForm.time().invalid()"
           [formField]="eventForm.time" />
         @if (eventForm.time().invalid()) {
-        <span class="error-msg">MM:SS format required</span>
+        <span class="error-msg">Minute (e.g. 12) or MM:SS (e.g. 12:45)</span>
         }
       </div>
-      <button [disabled]="eventForm().invalid()" (click)="saveEdit(event)">Save</button>
-      <button (click)="cancelEdit()">Cancel</button>
+      <button type="button" class="submit-btn active-btn" [disabled]="eventForm().invalid()" (click)="saveEdit(event)">Save</button>
+      <button type="button" class="active-btn" (click)="cancelEdit()">Cancel</button>
       } @else {
       <span class="scorer">{{ event.playerNameSnapshot || 'Unknown scorer' }}
         @if (event.type === 'own_goal') {
@@ -214,8 +283,8 @@
       <span class="minute timer">{{ formatEventTime(event) }}</span>
 
       @if (isEditingMatch() && localMatch()?.status !== 'abandoned') {
-      <button (click)="startEdit(event)">Edit</button>
-      <button class="danger" (click)="removeEvent(event)">Remove</button>
+      <button type="button" class="active-btn" (click)="startEdit(event)">Edit</button>
+      <button type="button" class="alert-btn active-btn" (click)="removeEvent(event)">Remove</button>
       }
       }
     </div>
@@ -225,11 +294,17 @@
   <div class="empty">No matches found yet. Complete a game to create one.</div>
   }
 
-  @if(isEditingMatch()) {
+  @if (addMatchService.isAdding()) {
     <ng-container ngProjectAs="[form-actions]">
-      <button class="primary draft-action" [disabled]="!isTallyConsistent() || draftMatchModel().status === 'live' || !!matchLineupService.problem()"
+      <button type="button" class="submit-btn active-btn draft-action" [class.is-pending]="addMatchService.saving()"
+        [disabled]="!canSaveAddedMatch()" (click)="saveAddedMatch()">Add Game</button>
+      <button type="button" class="active-btn draft-action" [disabled]="addMatchService.saving()" (click)="cancelEditingMatch()">Back</button>
+    </ng-container>
+  } @else if (isEditingMatch()) {
+    <ng-container ngProjectAs="[form-actions]">
+      <button type="button" class="submit-btn active-btn draft-action" [disabled]="!isTallyConsistent() || draftMatchModel().status === 'live' || !!matchLineupService.problem() || !!editingEvent()"
         (click)="saveEditingMatch()">Save All Changes</button>
-      <button class="draft-action" (click)="cancelEditingMatch()">Back</button>
+      <button type="button" class="active-btn draft-action" (click)="cancelEditingMatch()">Back</button>
     </ng-container>
   }
 </app-form-layout>

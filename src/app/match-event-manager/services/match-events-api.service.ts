@@ -73,6 +73,20 @@ export class MatchEventsApiService {
     return docRef.id;
   }
 
+  // A finished game added afterwards: the match keeps its own createdAt (the day it was played) and is written
+  // with its goals in one batch, so a failed save leaves nothing behind.
+  async createFinishedMatch(groupId: string, match: Omit<MatchRecord, 'id'>, events: Omit<MatchEventRecord, 'id'>[]): Promise<string> {
+    const batch = writeBatch(this.firestore);
+    const matchRef = doc(collection(this.firestore, `groups/${groupId}/matches`));
+    batch.set(matchRef, { ...match, updatedAt: serverTimestamp() });
+    const eventsRef = collection(this.firestore, `groups/${groupId}/matches/${matchRef.id}/events`);
+    for (const event of events) {
+      batch.set(doc(eventsRef), { ...event, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    }
+    await batch.commit();
+    return matchRef.id;
+  }
+
   async updateMatch(groupId: string, matchId: string, patch: Partial<MatchRecord>): Promise<void> {
     const ref = doc(this.firestore, `groups/${groupId}/matches/${matchId}`);
     await updateDoc(ref, {

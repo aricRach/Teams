@@ -76,7 +76,15 @@ export class MatchLineupService {
   }
 
   start(match: MatchRecord, events: MatchEventRecord[]): void {
-    const lineups = savedLineups(match);
+    this.startWith(savedLineups(match), events, match.teamAliasSnapshot ?? {});
+  }
+
+  // A game added to a day starts from the lineups its teams played with that day.
+  startNew(lineups: MatchLineups, teamAliasSnapshot: Record<string, string>): void {
+    this.startWith(structuredClone(lineups), [], teamAliasSnapshot);
+  }
+
+  private startWith(lineups: MatchLineups, events: MatchEventRecord[], teamAliasSnapshot: Record<string, string>): void {
     const eventPlayers = events.filter(event => event.playerId && !event.deletedAt);
     this.lineups.set(lineups);
     this.matchPlayerIds.set(new Set([
@@ -86,7 +94,7 @@ export class MatchLineupService {
     this.nameSnapshots.set(new Map(eventPlayers
       .filter(event => event.playerNameSnapshot)
       .map(event => [event.playerId!, event.playerNameSnapshot!])));
-    this.teamAliasSnapshot.set(match.teamAliasSnapshot ?? {});
+    this.teamAliasSnapshot.set(teamAliasSnapshot);
     this.isEditing.set(true);
   }
 
@@ -101,7 +109,14 @@ export class MatchLineupService {
   // A team with no saved lineup (live, reset or very old match, or a team newly picked as winner/loser)
   // starts from the team board until its lineup is edited.
   lineupFor(teamKey: string): string[] {
-    return this.lineups()[teamKey] ?? boardLineup(this.playersService.flattenPlayers(true, true), teamKey);
+    const lineup = this.lineups()[teamKey];
+    if (lineup) return lineup;
+    // The board can differ from that day's lineups, so leave out players already in the other team of this match.
+    const otherTeamPlayerIds = new Set(this.editedMatch()().teamKeys
+      .filter(otherTeamKey => otherTeamKey !== teamKey)
+      .flatMap(otherTeamKey => this.lineups()[otherTeamKey] ?? []));
+    return boardLineup(this.playersService.flattenPlayers(true, true), teamKey)
+      .filter(playerId => !otherTeamPlayerIds.has(playerId));
   }
 
   removeFromLineup(teamKey: string, playerId: string): void {
