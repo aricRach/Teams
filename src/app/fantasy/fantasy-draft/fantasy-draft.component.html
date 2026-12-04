@@ -3,19 +3,26 @@
     <app-pitch class="draft-pitch" [rows]="fantasyDraftService.slotRows()">
       <ng-template let-slot>
         <div
-          class="slot column-center"
+          class="slot"
           [class.is-empty]="!slot.player"
           cdkDropList
+          [cdkDropListDisabled]="fantasyDraftService.isLocked()"
           [cdkDropListData]="[slot.player]"
           [cdkDropListConnectedTo]="['playerPool']"
           [id]="'slot-' + slot.index"
           (cdkDropListDropped)="fantasyDraftService.onDropToSlot($event, slot.index)"
         >
           @if (slot.player) {
-            <button (click)="fantasyDraftService.setCaptain(slot.player.id)"
-                    [class.selected-captain]="fantasyDraftService.captain() === slot.player.id">C</button>
-            <div class="player-card selected" cdkDrag [cdkDragData]="slot.player">
-              {{ slot.player.name }}
+            <div class="pick" cdkDrag [cdkDragData]="slot.player">
+              <!-- Only the photo and name drag, so tapping C never pulls the pick off the pitch. -->
+              <span class="avatar-wrap">
+                <app-player-avatar cdkDragHandle [name]="slot.player.name" [photoUrl]="slot.player.photoUrl" [size]="56" />
+                <button type="button" class="captain-toggle" title="Make captain: points ×2"
+                        [disabled]="fantasyDraftService.isLocked()"
+                        [class.is-captain]="fantasyDraftService.captain() === slot.player.id"
+                        (click)="fantasyDraftService.setCaptain(slot.player.id)">C</button>
+              </span>
+              <span class="pick-name" cdkDragHandle>{{ slot.player.name }}</span>
             </div>
           } @else {
             <div class="empty-slot">Drop here</div>
@@ -27,14 +34,16 @@
     <div
       cdkDropList
       id="playerPool"
+      [cdkDropListDisabled]="fantasyDraftService.isLocked()"
       [cdkDropListData]="fantasyDraftService.allPoolPlayers()"
       [cdkDropListConnectedTo]="fantasyDraftService.slotIds()"
       (cdkDropListDropped)="fantasyDraftService.onDropToPool($event)"
       class="player-pool"
     >
       @for (player of fantasyDraftService.allPoolPlayers(); track player.id) {
-        <div class="player-card" cdkDrag [cdkDragData]="player">
-          {{ player.name }}
+        <div class="pool-player" cdkDrag [cdkDragData]="player">
+          <app-player-avatar [name]="player.name" [photoUrl]="player.photoUrl" [size]="44" />
+          <span class="pool-name">{{ player.name }}</span>
         </div>
       }
     </div>

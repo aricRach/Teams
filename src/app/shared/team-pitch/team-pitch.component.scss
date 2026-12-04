@@ -1,4 +1,4 @@
-@use '../../shared/pitch/pitch';
+@use '../pitch/pitch';
 
 :host {
   @include pitch.field;
@@ -46,8 +46,25 @@
   }
 }
 
+.avatar-wrap {
+  position: relative;
+}
+
+.captain-badge {
+  @include pitch.captain-badge;
+}
+
 .pitch-name {
   @include pitch.name-pill;
+}
+
+// A new element appears for each pick, so the flash runs once per pick.
+.highlighted .pitch-name {
+  animation: pitch-highlight 3s ease-out;
+}
+
+@keyframes pitch-highlight {
+  0%, 40% { color: #111; background: #fff3b0; }
 }
 
 .pitch-empty {

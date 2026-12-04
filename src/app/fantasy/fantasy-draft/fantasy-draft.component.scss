@@ -1,3 +1,6 @@
+@use '../../shared/pitch/pitch';
+
+// Picks look like Team Builder's pitch: round photos with a name label, no cards.
 .draft-board {
   display: flex;
   justify-content: center;
@@ -11,51 +14,80 @@
 }
 
 .slot {
-  width: 100px;
-  height: 100px;
-  border-radius: 8px;
   display: flex;
-  justify-content: space-around;
-  align-items: center;
-  background: var(--surface);
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+  justify-content: center;
+  width: 96px;
+  min-height: 88px;
 
   &.is-empty {
-    background: rgb(255 255 255 / 0.55);
+    align-items: center;
     border: 2px dashed var(--border-strong);
-    box-shadow: none;
+    border-radius: 12px;
+    background: rgb(255 255 255 / 0.55);
   }
+}
+
+.pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  cursor: grab;
+}
+
+.avatar-wrap {
+  position: relative;
+}
+
+// Every pick has a "C": faded until it is the captain.
+.captain-toggle {
+  @include pitch.captain-badge;
+  padding: 0;
+  border: 0;
+  color: var(--text-muted);
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+  cursor: pointer;
+
+  &.is-captain {
+    color: var(--on-accent);
+    background: var(--accent);
+  }
+}
+
+.pick-name {
+  @include pitch.name-pill;
+}
+
+.empty-slot {
+  font-size: 0.8rem;
+  font-style: italic;
+  color: var(--text-muted);
 }
 
 .player-pool {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
   justify-content: center;
+  gap: var(--space-3);
+  margin-bottom: 1rem;
 }
 
-.player-card {
-  padding: 0.5rem;
-  border: 1px solid #444;
-  border-radius: 6px;
-  background-color: white;
+.pool-player {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  width: 76px;
   cursor: grab;
-  width: 80px;
+}
+
+.pool-name {
+  max-width: 100%;
+  font-size: 0.8rem;
   text-align: center;
-}
-
-.selected {
-  background-color: #def;
-}
-
-.empty-slot {
-  color: #999;
-  font-style: italic;
-}
-
-.selected-captain {
-  background-color: cornflowerblue;
-  color: white;
- opacity: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

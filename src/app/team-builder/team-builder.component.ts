@@ -4,7 +4,7 @@ import {RouterLink} from '@angular/router';
 import {DragDropModule} from '@angular/cdk/drag-drop';
 import {GameLayoutComponent} from '../shared/layouts/game-layout/game-layout.component';
 import {PlayerViewComponent} from '../players/player-view/player-view.component';
-import {TeamPitchComponent} from './team-pitch/team-pitch.component';
+import {TeamPitchComponent} from '../shared/team-pitch/team-pitch.component';
 import {TeamColorPickerComponent} from '../shared/team-color-picker/team-color-picker.component';
 import {TeamScoreBarsComponent} from '../shared/team-score-bars/team-score-bars.component';
 import {ModalComponent} from '../../modals/modal/modal.component';

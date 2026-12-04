@@ -4,6 +4,7 @@ import {PlayersService} from '../../players/players.service';
 import {Player} from '../../players/models/player.model';
 import {StatisticsService} from '../../statistics/services/statistics.service';
 import {ComputedStatisticsService} from '../../statistics/services/computed-statistics.service';
+import {sortRowsByGoals} from '../utils/goals-order.util';
 
 export class PlayersStatisticsTableService {
 
@@ -44,7 +45,10 @@ export class PlayersStatisticsTableService {
   hasError = this.statisticsService.hasError;
   isEmpty = computed(() => this.dataRows().length === 0);
 
-  dataRows = computed(() => {
+  /** Sorted by goals until a column header is clicked. */
+  dataRows = computed(() => sortRowsByGoals(this.buildRows()));
+
+  private buildRows(): GridRow[] {
     const date = this.statisticsService.getSelectedDate();
     const statsMap = this.computedStatsService.statsMap();
     if (date === this.statisticsService.selectAllLabel()) {
@@ -67,7 +71,7 @@ export class PlayersStatisticsTableService {
       }).filter(Boolean);
       return this.addPlayerWinnerIcon(dataByDate, maxGoals) as GridRow[];
     }
-  })
+  }
   actions = signal([])
   config = signal({
     numberOfColumns: 4

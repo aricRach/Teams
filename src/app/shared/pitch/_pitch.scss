@@ -64,6 +64,22 @@
   width: 115px;
 }
 
+// A "C" on the corner of a captain's avatar (the avatar's wrapper is position: relative).
+@mixin captain-badge {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--on-accent);
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+}
+
 // A player's name under their avatar on the field: a small white label instead of a whole card.
 @mixin name-pill {
   max-width: 100%;

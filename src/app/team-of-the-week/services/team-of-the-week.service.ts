@@ -9,6 +9,9 @@ import {ComputedStatisticsService} from '../../statistics/services/computed-stat
 import {PlayerPerformance, sortByPosition, splitIntoPositionRows} from '../utils/totw-positions.util';
 
 
+/** A team of the week player as shown on the pitch. */
+export type TotwPlayer = PlayerPerformance & { cleanSheets: number };
+
 export interface PlayerWeekStates {
   name: string,
   totalGoals: number,
@@ -48,14 +51,26 @@ export class TeamOfTheWeekService {
   // value() throws while the resource is in an error state, so only read it when there is one.
   totwData = linkedSignal(() => this.totwResource.hasValue() ? this.totwResource.value() : undefined);
 
-  /** The players with their reasons, strikers first. */
-  readonly totwPlayers = computed((): PlayerPerformance[] => sortByPosition(this.totwData()?.explanation ?? []));
+  /** The players with their reasons and clean sheets, strikers first. */
+  readonly totwPlayers = computed((): TotwPlayer[] => {
+    const cleanSheetsByName = this.cleanSheetsByName();
+    return sortByPosition(this.totwData()?.explanation ?? [])
+      .map((player) => ({...player, cleanSheets: cleanSheetsByName.get(player.player) ?? 0}));
+  });
   /** Forwards, midfielders, defenders: one pitch row each. */
   readonly totwRows = computed(() => splitIntoPositionRows(this.totwPlayers()));
-  /** The team of the week only has names (names are unique in a group), so photos are found by name. Inactive players included. */
+  /** Everyone in the group, inactive players included, since the team of the week can name any of them. */
+  private readonly allGroupPlayers = computed(() =>
+    [...(this.playersService.getInactivePlayers() ?? []), ...this.playersService.flattenPlayers(false, true)]);
+  /** The team of the week only has names (names are unique in a group), so photos are found by name. */
   readonly playerPhotosByName = computed(() =>
-    new Map([...(this.playersService.getInactivePlayers() ?? []), ...this.playersService.flattenPlayers(false, true)]
-      .map((player) => [player.name, player.photoUrl])));
+    new Map(this.allGroupPlayers().map((player) => [player.name, player.photoUrl])));
+  /** Clean sheets on the selected day, by name. Counted from the matches, not by the AI. */
+  private readonly cleanSheetsByName = computed(() => {
+    const date = this.statisticService.getSelectedDate();
+    const statsMap = this.computedStatsService.statsMap();
+    return new Map(this.allGroupPlayers().map((player) => [player.name, statsMap.get(player.id)?.get(date)?.cleanSheets ?? 0]));
+  });
 
   // A date is selected but no admin has generated a team for it yet.
   totwNotGenerated = computed(() =>

@@ -17,7 +17,6 @@ import {exitFantasyDraftGuard} from './fantasy/guards/exit-fantasy-draft.guard';
 import {adminControlGuard} from './guards/admin-control.guard';
 import {inactivePlayersResolver} from './manage-players/resolvers/inactive-players.resolver';
 import {getSpecificGroupPlayersResolver} from './resolvers/get-specific-group-players.resolver';
-import {groupOwnerGuard} from './guards/group-owner.guard';
 import {superAdminGuard} from './guards/super-admin.guard';
 import {groupMemberGuard} from './guards/group-member.guard';
 export const routes: Routes = [
@@ -271,11 +270,6 @@ export const routes: Routes = [
         canActivate: [groupAdminGuard],
         data: { breadcrumb: 'Manage Group' },
       },
-      {
-        path: 'gallery',
-        loadComponent: () => import('./gallery/gallery.component').then(m => m.GalleryComponent),
-        canActivate: [groupOwnerGuard]
-      }
     ]
   },
   {
