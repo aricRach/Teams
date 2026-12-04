@@ -44,10 +44,13 @@ export function computeStandings(matches: MatchRecord[]): StandingsRow[] {
 
   return [...rows.values()]
     .map(r => ({ ...r, goalDiff: r.goalsFor - r.goalsAgainst }))
-    .sort((x, y) =>
-      y.points - x.points ||
-      y.goalDiff - x.goalDiff ||
-      y.goalsFor - x.goalsFor ||
-      x.teamKey.localeCompare(y.teamKey)
-    );
+    .sort(compareStandingsRows);
+}
+
+/** Table order: points, then goal difference, then goals scored, then team key. */
+export function compareStandingsRows(x: StandingsRow, y: StandingsRow): number {
+  return y.points - x.points ||
+    y.goalDiff - x.goalDiff ||
+    y.goalsFor - x.goalsFor ||
+    x.teamKey.localeCompare(y.teamKey);
 }

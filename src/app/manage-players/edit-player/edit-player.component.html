@@ -1,4 +1,22 @@
 <app-form-layout heading="Edit player details">
+  @if (editPlayerService.selectedPlayer(); as player) {
+    <div class="photo-row">
+      <app-player-avatar [name]="player.name" [photoUrl]="editPlayerService.playerPhotoUrl()" [size]="72" />
+      <div class="photo-actions">
+        <!-- capture="environment" opens the back camera on phones (people can still flip it); on a computer it is a normal file picker. -->
+        <label class="photo-btn active-btn" [class.is-pending]="editPlayerService.isUploadingPhoto()">
+          Take photo
+          <input type="file" accept="image/*" capture="environment" hidden [disabled]="editPlayerService.isUploadingPhoto()"
+                 (change)="editPlayerService.onPhotoSelected($event)" />
+        </label>
+        <label class="photo-btn active-btn" [class.is-pending]="editPlayerService.isUploadingPhoto()">
+          {{ editPlayerService.isUploadingPhoto() ? "Uploading..." : "Choose photo" }}
+          <input type="file" accept="image/*" hidden [disabled]="editPlayerService.isUploadingPhoto()"
+                 (change)="editPlayerService.onPhotoSelected($event)" />
+        </label>
+      </div>
+    </div>
+  }
   <app-generic-form
     [class.form-is-pending]="editPlayerService.isSavingDetails()"
     [formFields]=editPlayerService.controls()

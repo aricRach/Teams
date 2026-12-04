@@ -1,0 +1,16 @@
+<div class="avatar" [style.--avatar-size]="sizeStyle()" [appTeamColor]="ringColor()">
+  <div class="circle">
+    @if (showPhoto()) {
+      <img class="photo" [src]="photoUrl()" [alt]="name()" (error)="imageFailed.set(true)" />
+    } @else {
+      <span class="initials">{{ initials() }}</span>
+    }
+  </div>
+
+  @if (ratingLabel()) {
+    <span class="rating-badge" [class]="ratingTier()">{{ ratingLabel() }}</span>
+  }
+
+  <!-- Hidden by CSS (:empty) when the player scored nothing. -->
+  <span class="goal-badges">@for (goal of goalIcons(); track $index) {<span class="goal" title="Goal">&#9917;</span>}@if (ownGoals()) {<span class="own-goal" title="Own goal">{{ ownGoalLabel() }}</span>}</span>
+</div>

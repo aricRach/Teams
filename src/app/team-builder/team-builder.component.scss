@@ -530,3 +530,26 @@ app-team-score-bars {
     }
   }
 }
+
+// Pitch view: each team on a small striped field.
+
+// Two pitches per row (2 teams side by side, 3-4 teams as a 2x2 grid), one per row on phones.
+.teams.pitch-view {
+  max-width: 780px;
+  margin-inline: auto;
+
+  .team-card { width: calc(50% - 8px); }
+}
+
+@media (max-width: 640px) {
+  .teams.pitch-view .team-card { width: 100%; }
+}
+
+// The image to share, shown before sending.
+.share-preview {
+  display: block;
+  width: 100%;
+  max-height: 65vh;
+  object-fit: contain;
+  border-radius: 8px;
+}

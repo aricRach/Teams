@@ -16,6 +16,7 @@
 
   <div class="match-panels">
     @for (panel of matchTimelineService.matchPanelsData(); track panel.slot) {
+      <a class="panel-link" [routerLink]="matchTimelineService.matchUrl(panel.matchId)">
       <app-game-slot-panel
         label="Match"
         [slot]="panel.slot"
@@ -27,6 +28,7 @@
         [showTimer]="false"
         [mode]="panel.mode"
       ></app-game-slot-panel>
+      </a>
     }
   </div>
 </app-data-layout>

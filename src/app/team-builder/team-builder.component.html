@@ -29,6 +29,14 @@
   }
 
   <div class="tools">
+    <div class="segmented view-toggle" role="group" aria-label="Show teams as">
+      @for (view of teamBuilderService.teamViewOptions; track view) {
+      <button type="button" [class.active]="teamBuilderService.teamView() === view"
+        (click)="teamBuilderService.setTeamView(view)">{{ view === 'pitch' ? 'Pitch' : 'List' }}</button>
+      }
+    </div>
+    <button type="button" class="action-btn active-btn" [disabled]="!teamBuilderService.hasPlayersInTeams() || teamBuilderService.shareImage.createImage.pending()"
+      [class.is-pending]="teamBuilderService.shareImage.createImage.pending()" (click)="teamBuilderService.shareTeams()">📤 Share teams</button>
     @if (teamBuilderService.isAdmin()) {
     <button type="button" class="action-btn" [class.active-btn]="teamBuilderService.showRating()"
       [attr.aria-pressed]="teamBuilderService.showRating()" (click)="teamBuilderService.toggleRatings()">{{ teamBuilderService.ratingsButtonLabel() }}</button>
@@ -49,7 +57,7 @@
   </div>
 
   <div>
-    <div class="teams">
+    <div class="teams" [class.pitch-view]="teamBuilderService.isPitchView()">
       @for (teamKey of teamBuilderService.teamKeys(); track teamKey) {
       <section class="team-card" [ngStyle]="teamBuilderService.teamColorStyles()[teamKey]">
         <div class="team-head">
@@ -92,6 +100,14 @@
           [defenseScore]="teamBuilderService.teamScores()[teamKey]?.defenseScore ?? 0" />
         }
 
+        <!-- Pitch: tap a player to move them; players can be dropped in from the bench, but not dragged around the pitch. -->
+        @if (teamBuilderService.isPitchView()) {
+        <app-team-pitch cdkDropList cdkDropListSortingDisabled [id]="teamKey" [cdkDropListData]="teamKey"
+          [cdkDropListConnectedTo]="teamBuilderService.dropListIds()" (cdkDropListDropped)="teamBuilderService.dropPlayer($event)"
+          [rows]="teamBuilderService.teamPitchRows()[teamKey]" [color]="teamBuilderService.teamColors()[teamKey]"
+          [canEdit]="teamBuilderService.canEdit()" [showRating]="teamBuilderService.showRating()"
+          (playerTap)="teamBuilderService.openMoveMenu($event.player, teamKey, $event.event)" />
+        } @else {
         <div class="roster" cdkDropList [id]="teamKey" [cdkDropListData]="teamKey"
           [cdkDropListConnectedTo]="teamBuilderService.dropListIds()" (cdkDropListDropped)="teamBuilderService.dropPlayer($event)">
           @for (player of teamBuilderService.teamPlayers()[teamKey]; track player.id) {
@@ -106,6 +122,7 @@
           <p class="empty">No players yet</p>
           }
         </div>
+        }
       </section>
       }
     </div>
@@ -195,6 +212,17 @@
   </button>
   }
 </div>
+}
+
+@if (teamBuilderService.shareImage.isDrawing()) {
+<app-teams-share-card [title]="teamBuilderService.shareTitle()" [teams]="teamBuilderService.shareCardTeams()" />
+}
+
+@if (teamBuilderService.shareImage.previewUrl()) {
+<app-modal heading="Share the teams" [submitLabel]="teamBuilderService.shareImage.sendLabel" closeLabel="Cancel" [showCloseIcon]="false"
+  (submit)="teamBuilderService.sendSharedTeams()" (close)="teamBuilderService.shareImage.closePreview()">
+  <img class="share-preview" [src]="teamBuilderService.shareImage.previewUrl()" alt="The teams">
+</app-modal>
 }
 
 @if (teamBuilderService.isBalanceConfirmVisible()) {

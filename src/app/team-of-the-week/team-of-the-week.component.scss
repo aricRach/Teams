@@ -1,39 +1,24 @@
 @use '../shared/pitch/pitch';
 
+// Just the avatar with a name label and a stats label on the field, no card.
 .player-card {
-  @include pitch.player-card;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  width: 110px;
 }
 
-.player {
-  font-weight: bold;
-  font-size: 1rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-
-  .player-name {
-    max-width: 80px;
-    word-break: break-all;
-    word-wrap: break-word;
-  }
+.player-name {
+  @include pitch.name-pill;
 }
 
 .stats {
+  @include pitch.name-pill;
   display: flex;
-  gap: 0.3rem;
-  margin-top: 0.25rem;
-  flex-direction: column;
-}
-
-.stat-circle {
-  min-width: 28px;
-  height: 28px;
-  color: #0d0c0c;
-  font-size: 0.75rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  white-space: nowrap;
+  gap: var(--space-2);
+  font-size: 0.7rem;
+  font-weight: 500;
 }
 
 .reason-player-name {

@@ -1,7 +1,8 @@
-import {Component, computed, input} from '@angular/core';
+import {Component, computed, input, linkedSignal} from '@angular/core';
 import {CdkDragHandle} from '@angular/cdk/drag-drop';
 import {compareDates} from '../../utils/date-utils';
 import {Player, Statistics} from '../models/player.model';
+import {nameInitials} from '../../shared/player-avatar/initials.util';
 
 enum PlayerFormStatus {
   UP='up',
@@ -35,9 +36,12 @@ export class PlayerViewComponent {
       : `rating ${this.player().rating} - goals: ${this.getDisplayValue(stats.goals)} - wins: ${this.getDisplayValue(stats.wins)} - loses: ${this.getDisplayValue(stats.loses)} -games: ${this.getDisplayValue(stats.games)}`
   })
 
-  initials = computed(() =>
-    this.player().name.trim().split(/[\s-]+/).filter(Boolean).slice(0, 2).map(word => word[0]).join('').toUpperCase()
-  );
+  // Back to false when the photo changes, so a new URL gets its own chance to load.
+  // The source is the URL itself, so a new player object with the same photo keeps the failed state.
+  photoFailed = linkedSignal({source: () => this.player().photoUrl, computation: () => false});
+  showPhoto = computed(() => !!this.player().photoUrl && !this.photoFailed());
+
+  initials = computed(() => nameInitials(this.player().name));
 
   playerForm = computed(() => {
     const statsEntries = Array.from(this.allPlayerStats().entries()) as [string, Statistics][];

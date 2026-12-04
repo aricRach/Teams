@@ -18,16 +18,13 @@
   <app-pitch [rows]="teamOfTheWeekService.totwRows()">
     <ng-template let-player>
       <div class="player-card">
-        <div class="player">
-          <span class="player-name">
-            {{ player.player }}
-          </span>
-          <div class="stats">
-            <span class="stat-circle" title="Rating">⭐ {{ player.rating }}</span>
-            <span class="stat-circle" title="Goals">⚽ {{ player.goals }}</span>
-            <span class="stat-circle" title="Games">🕺 {{ player.wins }}</span>
-          </div>
-        </div>
+        <app-player-avatar [name]="player.player" [photoUrl]="teamOfTheWeekService.playerPhotosByName().get(player.player)" [size]="64" />
+        <span class="player-name">{{ player.player }}</span>
+        <span class="stats">
+          <span title="Rating">⭐ {{ player.rating }}</span>
+          <span title="Goals">⚽ {{ player.goals }}</span>
+          <span title="Wins">🕺 {{ player.wins }}</span>
+        </span>
       </div>
     </ng-template>
   </app-pitch>

@@ -7,7 +7,7 @@ import {CdkDragDrop} from '@angular/cdk/drag-drop';
 import {createMutation} from '../../shared/optimistic/run-optimistic';
 import {PopupsService} from 'ui';
 import {ActivatedRoute, Router} from '@angular/router';
-import {splitIntoPitchRows} from '../utils/pitch-rows.util';
+import {splitIntoPitchRows} from '../../shared/pitch/pitch-rows.util';
 
 @Injectable()
 export class FantasyDraftService {

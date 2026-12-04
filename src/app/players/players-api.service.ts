@@ -152,6 +152,13 @@ export class PlayersApiService {
     return await setDoc(ratingDocRef, ratingData);
   }
 
+  async setPlayerPhoto(groupId: string, playerId: string, photoUrl: string) {
+    const playerSnapshot = await this.getPlayerSnapshot(groupId, playerId);
+    if (playerSnapshot.empty) throw new Error(`Player ${playerId} not found`);
+    const playerRef = doc(this.firestore, `groups/${groupId}/players/${playerSnapshot.docs[0].id}`);
+    return updateDoc(playerRef, {photoUrl});
+  }
+
   async setPlayerActiveStatus(groupId: string, playerId: string, isActive: boolean) {
     const playerSnapshot = await this.getPlayerSnapshot(groupId, playerId);
     const playerRef = doc(this.firestore, `groups/${groupId}/players/${playerSnapshot.docs[0].id}`);

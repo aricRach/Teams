@@ -1,15 +1,17 @@
-import {computed, effect, inject, Injectable, signal} from '@angular/core';
+import {computed, inject, Injectable, linkedSignal} from '@angular/core';
 import {toDisplayMinute} from '../utils/timer-display';
 import {MatchEventRecord, MatchRecord} from '../models/match-event.model';
 import {PlayersService} from '../../players/players.service';
 import {PlayersApiService} from '../../players/players-api.service';
 import {MatchEventsApiService} from './match-events-api.service';
+import {ActivatedRoute, Router} from '@angular/router';
 import {rxResource} from '@angular/core/rxjs-interop';
 import {forkJoin, map, of, take} from 'rxjs';
 import {formatDateToString} from '../../utils/date-utils';
 import {PanelScorer} from '../../game/shared/game-slot-panel.component';
 
 export interface MatchPanelData {
+  matchId: string;
   slot: number;
   teamKeys: string[];
   score: Record<string, number>;
@@ -27,6 +29,8 @@ export class MatchTimelineService {
   playersService = inject(PlayersService);
   private matchEventsApi = inject(MatchEventsApiService);
   private playersApiService = inject(PlayersApiService);
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
 
   groupId = computed(() => this.playersService.selectedGroup()?.id);
 
@@ -94,6 +98,7 @@ export class MatchTimelineService {
       if (match.loser) squad[match.loser] = resolveNames(match.loserPlayerIds);
 
       return {
+        matchId: match.id!,
         slot: index + 1,
         teamKeys,
         score,
@@ -105,16 +110,19 @@ export class MatchTimelineService {
     });
   });
 
-  selectedDate = signal<string>('');
+  private linkedDate = this.route.snapshot.queryParamMap.get('date');
 
-  constructor() {
-    effect(() => {
-      const dates = this.availableDates();
-      if (dates.length > 0 && !this.selectedDate()) {
-        this.selectedDate.set(dates[0]);
-      }
-    });
-  }
+  // Keeps the picked day while it still has matches. Otherwise the ?date from the link
+  // (coming back from a match page) when that day has matches, else the first day.
+  selectedDate = linkedSignal<string[], string>({
+    source: () => this.availableDates(),
+    computation: (dates, previous) => {
+      if (previous && dates.includes(previous.value)) return previous.value;
+      if (this.linkedDate && dates.includes(this.linkedDate)) return this.linkedDate;
+      return dates[0] ?? '';
+    },
+  });
+
   matchesResource = rxResource({
     params: () => ({ groupId: this.groupId() }),
     stream: ({ params }) => {
@@ -189,8 +197,14 @@ export class MatchTimelineService {
     this.eventsResource.reload();
   }
 
+  matchUrl(matchId: string): string {
+    return this.playersService.groupUrl('match', matchId);
+  }
+
   onDateChange(date: string) {
     this.selectedDate.set(date);
+    // Kept in the link (replacing it, not adding history), so Back from a match returns to this day.
+    void this.router.navigate([], {relativeTo: this.route, queryParams: {date}, replaceUrl: true});
   }
 
 }

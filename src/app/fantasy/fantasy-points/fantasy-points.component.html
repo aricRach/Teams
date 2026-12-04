@@ -35,9 +35,12 @@
               [class.did-not-play]="!score.played"
               [class.is-selected]="score.playerId === fantasyPointsService.selectedPlayerId()"
               (click)="fantasyPointsService.togglePlayer(score.playerId)">
-        @if (score.isCaptain) {
-          <span class="captain-badge" title="Captain: points ×2">C</span>
-        }
+        <span class="avatar-wrap">
+          <app-player-avatar [name]="score.playerName" [photoUrl]="fantasyPointsService.playerPhotos().get(score.playerId)" [size]="64" />
+          @if (score.isCaptain) {
+            <span class="captain-badge" title="Captain: points ×2">C</span>
+          }
+        </span>
         <span class="player-name">{{ score.playerName }}</span>
         @if (score.played) {
           <span class="points-chip">{{ score.points }}</span>
