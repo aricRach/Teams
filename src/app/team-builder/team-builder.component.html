@@ -102,24 +102,11 @@
 
         <!-- Pitch: tap a player to move them; players can be dropped in from the bench, but not dragged around the pitch. -->
         @if (teamBuilderService.isPitchView()) {
-        <div class="team-pitch" cdkDropList cdkDropListSortingDisabled [id]="teamKey" [cdkDropListData]="teamKey"
-          [cdkDropListConnectedTo]="teamBuilderService.dropListIds()" (cdkDropListDropped)="teamBuilderService.dropPlayer($event)">
-          @for (row of teamBuilderService.teamPitchRows()[teamKey]; track $index) {
-          <div class="pitch-row">
-            @for (player of row; track player.id) {
-            <button type="button" class="pitch-player" [disabled]="!teamBuilderService.canEdit()"
-              (click)="teamBuilderService.openMoveMenu(player, teamKey, $event)">
-              <app-player-avatar [name]="player.name" [photoUrl]="player.photoUrl" [size]="52"
-                [ringColor]="teamBuilderService.teamColors()[teamKey]"
-                [rating]="teamBuilderService.showRating() ? player.rating : null" />
-              <span class="pitch-name">{{ player.name }}</span>
-            </button>
-            }
-          </div>
-          } @empty {
-          <p class="empty pitch-empty">No players yet</p>
-          }
-        </div>
+        <app-team-pitch cdkDropList cdkDropListSortingDisabled [id]="teamKey" [cdkDropListData]="teamKey"
+          [cdkDropListConnectedTo]="teamBuilderService.dropListIds()" (cdkDropListDropped)="teamBuilderService.dropPlayer($event)"
+          [rows]="teamBuilderService.teamPitchRows()[teamKey]" [color]="teamBuilderService.teamColors()[teamKey]"
+          [canEdit]="teamBuilderService.canEdit()" [showRating]="teamBuilderService.showRating()"
+          (playerTap)="teamBuilderService.openMoveMenu($event.player, teamKey, $event.event)" />
         } @else {
         <div class="roster" cdkDropList [id]="teamKey" [cdkDropListData]="teamKey"
           [cdkDropListConnectedTo]="teamBuilderService.dropListIds()" (cdkDropListDropped)="teamBuilderService.dropPlayer($event)">

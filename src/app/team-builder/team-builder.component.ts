@@ -4,7 +4,7 @@ import {RouterLink} from '@angular/router';
 import {DragDropModule} from '@angular/cdk/drag-drop';
 import {GameLayoutComponent} from '../shared/layouts/game-layout/game-layout.component';
 import {PlayerViewComponent} from '../players/player-view/player-view.component';
-import {PlayerAvatarComponent} from '../shared/player-avatar/player-avatar.component';
+import {TeamPitchComponent} from './team-pitch/team-pitch.component';
 import {TeamColorPickerComponent} from '../shared/team-color-picker/team-color-picker.component';
 import {TeamScoreBarsComponent} from '../shared/team-score-bars/team-score-bars.component';
 import {ModalComponent} from '../../modals/modal/modal.component';
@@ -17,7 +17,7 @@ import {ShareImageService} from './share-teams/share-image.service';
 @Component({
   selector: 'app-team-builder',
   standalone: true,
-  imports: [GameLayoutComponent, NgStyle, RouterLink, DragDropModule, PlayerViewComponent, PlayerAvatarComponent, TeamColorPickerComponent, TeamScoreBarsComponent, ModalComponent, AddGuestComponent, TeamsShareCardComponent],
+  imports: [GameLayoutComponent, NgStyle, RouterLink, DragDropModule, PlayerViewComponent, TeamPitchComponent, TeamColorPickerComponent, TeamScoreBarsComponent, ModalComponent, AddGuestComponent, TeamsShareCardComponent],
   providers: [TeamBuilderService, PlayersDragDropTableService, ShareImageService],
   templateUrl: './team-builder.component.html',
   styleUrl: './team-builder.component.scss',
