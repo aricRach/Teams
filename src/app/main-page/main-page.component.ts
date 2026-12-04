@@ -99,12 +99,6 @@ export class MainPageComponent implements OnInit, OnDestroy {
       alias: 'Fantasy',
       show: !!this.playersService.selectedGroup(),
       link: this.playersService.groupUrl('fantasy')
-    },
-    {
-      action: MenuAction.NAVIGATE,
-      alias: 'Gallery',
-      show: !!this.playersService.selectedGroup() && this.playersService.isGroupOwner(),
-      link: this.playersService.groupUrl('gallery')
     }
   ]);
 

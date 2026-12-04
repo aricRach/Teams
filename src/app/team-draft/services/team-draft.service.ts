@@ -56,8 +56,10 @@ export class TeamDraftService {
 
   readonly teamCards = computed(() => {
     const session = this.session();
-    return session ? buildDraftTeamCards(session, this.myTeamIndex()) : [];
+    return session ? buildDraftTeamCards(session, this.myTeamIndex(), this.playerPhotos()) : [];
   });
+  private readonly playerPhotos = computed(() =>
+    new Map(this.playersService.flattenPlayers(false, true).map(player => [player.id, player.photoUrl])));
   readonly pickOrder = computed(() => {
     const session = this.session();
     return session ? buildPickOrder(session, this.myTeamIndex()) : [];
@@ -68,8 +70,6 @@ export class TeamDraftService {
   });
   readonly showPickOrder = computed(() => this.session()?.status === 'active');
   readonly showSnakeHint = computed(() => this.showPickOrder() && !!this.session()?.selectionMethod.isSnakeMode);
-  // The captain is first on each team until the finished teams are shuffled.
-  readonly showCaptainBadge = computed(() => this.showPickOrder());
   readonly snakeHint = computed(() =>
     this.session()?.selectionMethod.isForward === false ? 'Snake order, going back ←' : 'Snake order, going forward →');
 

@@ -37,16 +37,8 @@
         <h2>{{ team.name }}</h2>
         <span class="team-count">{{ team.players.length }}</span>
       </div>
-      <ul class="roster">
-        @for (player of team.players; track player.id; let first = $first) {
-        <li [class.just-picked]="player.id === teamDraftService.lastPickId()">
-          <span class="player-name">{{ player.name }}</span>
-          @if (first && teamDraftService.showCaptainBadge()) {
-          <span class="captain-badge" title="Captain">C</span>
-          }
-        </li>
-        }
-      </ul>
+      <app-team-pitch [rows]="team.pitchRows" [color]="team.color" [captainId]="team.captainId"
+        [highlightedId]="teamDraftService.lastPickId()" />
     </section>
     }
   </div>

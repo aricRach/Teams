@@ -9,11 +9,6 @@
     <img alt="audit trail" src="assets/icons/audit-trail.svg" height="30" width="30">
   </button>
 
-  <!-- The games read the teams when created, and projected content is created even while hidden, so wait here too. -->
-  @if (!playersService.isLoadingPlayers() && playersService.isGroupOwner()) {
-    <app-capture-media></app-capture-media>
-  }
-
   <!-- The layout hides its content while loading, so this row doesn't need the loading check. -->
   <div class="segmented-row">
     <div class="segmented" [class.locked]="gameService.isSetupLocked()">

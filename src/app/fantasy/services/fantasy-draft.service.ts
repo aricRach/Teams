@@ -22,9 +22,16 @@ export class FantasyDraftService {
   readonly saveDraft = createMutation({
     run: (groupId: string, nextDate: string, userId: string, playerIds: string[], captain: string, userName: string) =>
       this.fantasyApiService.saveFantasyDraft(groupId, nextDate, userId, playerIds, captain, userName),
-    onSuccess: () => this.popupsService.addSuccessPopOut('fantasy draft saved successfully.'),
+    // Saved: leaving the page no longer asks about unsaved picks. Picks can't change while saving (isLocked).
+    onSuccess: () => {
+      this.isDraftDirty.set(false);
+      this.popupsService.addSuccessPopOut('fantasy draft saved successfully.');
+    },
     onError: () => this.popupsService.addErrorPopOut('can\'t save fantasy draft please try again later.'),
   });
+
+  /** The pitch, pool and captain buttons are frozen while saving, so the saved picks are the ones on screen. */
+  readonly isLocked = computed(() => this.saveDraft.pending());
 
   draftMetaData = signal<FantasyMeta>({} as FantasyMeta);
   heading = computed(() => `Pick Your Fantasy Team - ${this.draftMetaData().nextDate ?? ''}`);
@@ -96,7 +103,7 @@ export class FantasyDraftService {
   onDropToSlot(event: CdkDragDrop<any>, index: number) {
     const player: Player = event.item.data;
 
-    if (this.selectedPlayerIds().includes(player.id)) return;
+    if (this.isLocked() || this.selectedPlayerIds().includes(player.id)) return;
 
     this.isDraftDirty.set(true);
     const updated = [...this.fantasySlots()];
@@ -106,9 +113,14 @@ export class FantasyDraftService {
 
   onDropToPool(event: CdkDragDrop<Player[]>) {
     const player: Player = event.item.data;
+    // Also fires for a pool player dropped back in the pool: only a pick taken off the pitch is a change.
+    if (this.isLocked() || !this.selectedPlayerIds().includes(player.id)) return;
 
+    this.isDraftDirty.set(true);
     const updated = this.fantasySlots().map(p => (p?.id === player.id ? null : p));
     this.fantasySlots.set(updated);
+    // A captain taken off the pitch is no longer the captain.
+    if (this.captain() === player.id) this.captain.set('');
   }
 
   async save() {
@@ -125,6 +137,7 @@ export class FantasyDraftService {
   }
 
   setCaptain(captainId: string) {
+    if (this.isLocked()) return;
     this.isDraftDirty.set(true);
     this.captain.set(captainId);
   }

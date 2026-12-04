@@ -1,4 +1,4 @@
-// Phone first: turn panel, your team full width, other teams two per row, the pool as chips,
+// Phone first: turn panel, each team on its own pitch (yours first and outlined), the pool as chips,
 // and a sticky pick bar. --team-color / --team-ink come from the team's color (inline style).
 
 :host {
@@ -177,26 +177,18 @@
   font-size: 0.9rem;
 }
 
-// Teams: yours spans the full row, the others sit two per row.
-
-// Phone: your team full width, the others two per row (a lone one fills its row).
-// Wider screens: every team side by side in equal columns, yours first.
+// Phone: one pitch per row, yours first. Wider screens: two pitches per row, like Team Builder.
 .teams {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 0.6rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
   margin-bottom: 1rem;
 
-  @media (min-width: 720px) { flex-wrap: nowrap; }
+  @media (min-width: 720px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .team-card {
-  flex: 1 1 calc(50% - 0.3rem);
   min-width: 0;
-
-  @media (min-width: 720px) { flex: 1 1 0; }
-
   display: flex;
   flex-direction: column;
   background: var(--surface);
@@ -210,27 +202,14 @@
     background: var(--team-color, var(--border-strong));
   }
 
+  // Your team: a thick outline in its color and a bigger heading.
   &.mine {
-    flex-basis: 100%;
-    outline: 2px solid var(--team-color, var(--primary));
-    outline-offset: -2px;
+    outline: 3px solid var(--team-color, var(--primary));
+    outline-offset: -3px;
 
     &::before { height: 10px; }
 
     h2 { font-size: 1.15rem; }
-
-    @media (min-width: 720px) { flex: 1 1 0; }
-
-    // Phone: two name columns so a full-width card isn't one long list.
-    @media (max-width: 719px) {
-      .roster {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        column-gap: 0.75rem;
-
-        li:nth-child(2) { border-top-color: transparent; }
-      }
-    }
   }
 
   // The team that is picking right now.
@@ -275,54 +254,6 @@
   font-size: 0.8rem;
   text-align: center;
   font-variant-numeric: tabular-nums;
-}
-
-.roster {
-  margin: 0;
-  padding: 0 0.7rem 0.6rem;
-  list-style: none;
-
-  li {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.3rem 0.3rem;
-    border-top: 1px solid var(--divider);
-    border-radius: 4px;
-    font-size: 0.9rem;
-    min-width: 0;
-
-    &:first-child { border-top-color: transparent; }
-  }
-
-  // A new element appears for each pick, so the animation runs once per pick.
-  .just-picked { animation: just-picked 3s ease-out; }
-}
-
-.player-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.captain-badge {
-  flex-shrink: 0;
-  width: 1.15rem;
-  height: 1.15rem;
-  border-radius: 50%;
-  background: var(--team-color, var(--text-muted));
-  color: var(--team-ink, #fff);
-  border: 1px solid rgba(0, 0, 0, 0.15);
-  font-size: 0.65rem;
-  font-weight: 700;
-  line-height: 1.05rem;
-  text-align: center;
-}
-
-@keyframes just-picked {
-  0%, 40% { background: #fff3b0; }
-  100% { background: transparent; }
 }
 
 // Pool

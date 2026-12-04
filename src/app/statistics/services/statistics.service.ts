@@ -14,11 +14,22 @@ export class StatisticsService {
     [this.selectAllLabel(), ...this.computedStatsService.allDatesWithActivity()]
   );
 
-  /** Falls back to "Select All" when the picked date no longer has games (e.g. after all data was deleted). */
+  /** Set once the user picks a date, so a "Select All" chosen by them is kept when the dates reload. */
+  private hasUserPickedDate = false;
+
+  /**
+   * Opens on the latest day with games (dates are oldest first, after "Select All"). Keeps the picked date while
+   * it still has games, else falls back to the latest day, or "Select All" when there are none.
+   * While the matches are still loading the only option is "Select All": that one is not kept, so the page
+   * moves to the latest day once the dates arrive.
+   */
   private selectedDate = linkedSignal<string[], string>({
     source: this.allUniqueDates,
-    computation: (dates, previous) =>
-      previous && dates.includes(previous.value) ? previous.value : this.selectAllLabel(),
+    computation: (dates, previous) => {
+      const canKeepPrevious = !!previous && dates.includes(previous.value)
+        && (previous.value !== this.selectAllLabel() || this.hasUserPickedDate);
+      return canKeepPrevious ? previous!.value : dates[dates.length - 1];
+    },
   });
 
   getSelectedDate = computed(() => this.selectedDate());
@@ -81,6 +92,7 @@ export class StatisticsService {
   }
 
   setSelectedDate(date: string) {
+    this.hasUserPickedDate = true;
     this.selectedDate.set(date);
   }
 
