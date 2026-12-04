@@ -5,6 +5,10 @@ import { arrayRemove, arrayUnion, doc, Firestore, updateDoc } from '@angular/fir
 export class ManageGroupApiService {
   private firestore = inject(Firestore);
 
+  updateName(groupId: string, name: string) {
+    return updateDoc(doc(this.firestore, `groups/${groupId}`), { name });
+  }
+
   addAdmin(groupId: string, email: string) {
     return updateDoc(doc(this.firestore, `groups/${groupId}`), { admins: arrayUnion(email) });
   }

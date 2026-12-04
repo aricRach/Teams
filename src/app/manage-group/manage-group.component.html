@@ -1,5 +1,20 @@
 <app-form-layout heading="Manage Group">
   <div class="field">
+    <label>Team Name</label>
+    <div class="chip-input">
+      <input
+        type="text"
+        placeholder="Team name"
+        [value]="manageGroupService.nameInput()"
+        (input)="manageGroupService.nameInput.set($any($event.target).value)"
+        (keydown.enter)="manageGroupService.saveName()"
+      />
+      <button type="button" class="add-btn" (click)="manageGroupService.saveName()"
+        [disabled]="!manageGroupService.canSaveName()">Save</button>
+    </div>
+  </div>
+
+  <div class="field">
     <label>Admins</label>
     <div class="chip-input">
       <input
