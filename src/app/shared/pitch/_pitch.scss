@@ -63,3 +63,19 @@
   text-align: center;
   width: 115px;
 }
+
+// A player's name under their avatar on the field: a small white label instead of a whole card.
+@mixin name-pill {
+  max-width: 100%;
+  padding: 1px var(--space-2);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--surface);
+  border-radius: var(--radius-pill);
+  box-shadow: 0 1px 3px rgb(19 36 26 / 0.18);
+}

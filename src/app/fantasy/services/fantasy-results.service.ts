@@ -25,8 +25,13 @@ export class FantasyResultsService {
   private readonly meta: FantasyMeta | undefined = this.route.parent?.snapshot.data['fantasyMeta'];
   private readonly inactivePlayers: Player[] = this.route.snapshot.data['inactivePlayers'] ?? [];
 
+  private readonly allPlayers = computed(() => [...this.playersService.flattenPlayers(), ...this.inactivePlayers]);
+
+  /** playerId -> photo, for the avatars on the pitch. */
+  readonly playerPhotos = computed(() => new Map(this.allPlayers().map((player) => [player.id, player.photoUrl])));
+
   private readonly scoringContext = computed((): ScoringContext => {
-    const players = [...this.playersService.flattenPlayers(), ...this.inactivePlayers];
+    const players = this.allPlayers();
     return {
       numberOfPicks: this.meta?.numberOfPicks,
       statsMap: this.computedStatsService.statsMap(),

@@ -1,0 +1,107 @@
+<app-data-layout
+  heading="Match"
+  [loading]="matchDetailsService.isLoading()"
+  [error]="matchDetailsService.hasError()"
+  errorHeading="Couldn't load the match"
+  [empty]="matchDetailsService.notFound()"
+  emptyHeading="Match not found."
+  (retry)="matchDetailsService.reload()">
+  <a layout-toolbar class="back-link" [routerLink]="matchDetailsService.timelineUrl()"
+     [queryParams]="matchDetailsService.timelineQueryParams()">&larr; Matches</a>
+
+  <header class="match-header">
+    <div class="teams">
+      @for (team of matchDetailsService.teamHeaders(); track team.teamKey; let first = $first) {
+        @if (!first) {
+          <span class="score-separator">&ndash;</span>
+        }
+        <div class="team" [class.second]="!first">
+          <span class="team-name" [appTeamColor]="team.color">{{ team.label }}</span>
+          <strong class="team-score">{{ team.score }}</strong>
+        </div>
+      }
+    </div>
+    <ul class="match-info">
+      @for (info of matchDetailsService.matchInfo(); track info) {
+        <li class="info-chip">{{ info }}</li>
+      }
+    </ul>
+    <!-- Previous / next finished match of the same day. A null link has no href, so the end arrows do nothing. -->
+    <nav class="match-nav" aria-label="Other matches">
+      <a class="nav-arrow" aria-label="Previous match" [routerLink]="matchDetailsService.previousMatchUrl()"
+         [class.disabled]="!matchDetailsService.previousMatchUrl()">&lsaquo;</a>
+      <div class="match-when">
+        <span class="match-of-day">{{ matchDetailsService.matchOfDayLabel() }}</span>
+        <span class="match-date">{{ matchDetailsService.matchDate() | date: 'EEE, d MMM y' }}</span>
+      </div>
+      <a class="nav-arrow" aria-label="Next match" [routerLink]="matchDetailsService.nextMatchUrl()"
+         [class.disabled]="!matchDetailsService.nextMatchUrl()">&rsaquo;</a>
+    </nav>
+  </header>
+
+  <!-- League days: the day's table before this match; half a second later it changes to after it (CSS only). -->
+  @if (matchDetailsService.showDayTable()) {
+    <section class="day-table" aria-label="The day's league table after this match"
+             [style.--row-count]="matchDetailsService.dayTable().length">
+      <div class="day-table-head">
+        <span>#</span><span>Team</span><span>P</span><span>W-D-L</span><span>GD</span><span>Pts</span>
+      </div>
+      <div class="day-table-body">
+        @for (row of matchDetailsService.dayTable(); track row.rowKey) {
+          <div class="day-row" [class.is-playing]="row.isPlaying"
+               [style.--rank-before]="row.rankBefore" [style.--rank-after]="row.rankAfter">
+            <span class="swap"><span class="before">{{ row.before.position }}</span><span class="after">{{ row.after.position }}</span></span>
+            <span class="table-team">
+              <span class="team-label">{{ row.label }}</span>
+              <span class="movement" [class.up]="row.movement === 'up'" [class.down]="row.movement === 'down'">{{ row.movementIcon }}</span>
+            </span>
+            <span class="swap"><span class="before">{{ row.before.played }}</span><span class="after">{{ row.after.played }}</span></span>
+            <span class="swap"><span class="before">{{ row.before.record }}</span><span class="after">{{ row.after.record }}</span></span>
+            <span class="swap"><span class="before">{{ row.before.goalDiff }}</span><span class="after">{{ row.after.goalDiff }}</span></span>
+            <strong class="swap"><span class="before">{{ row.before.points }}</span><span class="after">{{ row.after.points }}</span></strong>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  @if (matchDetailsService.showPitch()) {
+    <div class="match-pitch">
+      @for (half of matchDetailsService.pitchHalves(); track half.teamKey) {
+        <div class="pitch-half">
+          @for (row of half.rows; track $index) {
+            <div class="position-row">
+              @for (player of row; track player.id) {
+                <div class="pitch-player">
+                  <app-player-avatar
+                    [name]="player.name"
+                    [photoUrl]="player.photoUrl"
+                    [ringColor]="half.color"
+                    [goals]="player.goals"
+                    [ownGoals]="player.ownGoals" />
+                  <span class="player-name">{{ player.name }}</span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+  } @else if (matchDetailsService.showNoLineup()) {
+    <p class="no-lineup">Lineup wasn't recorded for this match.</p>
+  }
+
+  @if (matchDetailsService.hasGoals()) {
+    <section class="goals">
+      @for (column of matchDetailsService.goalColumns(); track $index; let second = $odd) {
+        <ul class="goal-column" [class.second]="second">
+          @for (goal of column; track $index) {
+            <li>
+              &#9917; {{ goal.name }}{{ goal.isOwnGoal ? ' (OG)' : '' }}<span class="minute">{{ goal.minuteLabel }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</app-data-layout>

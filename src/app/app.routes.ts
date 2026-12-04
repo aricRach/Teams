@@ -89,6 +89,8 @@ export const routes: Routes = [
           {
             path: 'team-of-the-week',
             loadComponent: () => import('./team-of-the-week/team-of-the-week.component').then(m => m.TeamOfTheWeekComponent),
+            // For photos of players who played that week but were deactivated since.
+            resolve: { inactivePlayers: inactivePlayersResolver },
             data: { breadcrumb: 'TOTW' },
           },
           {
@@ -132,6 +134,12 @@ export const routes: Routes = [
             data: { breadcrumb: 'Manage Events' },
           },
         ]
+      },
+      {
+        // One finished match: the score, the day's league table, the lineups on a pitch, and the goals.
+        path: 'match/:matchId',
+        loadComponent: () => import('./match-event-manager/match-details/match-details.component').then(m => m.MatchDetailsComponent),
+        data: { breadcrumb: 'Match' },
       },
       {
         path: 'players',

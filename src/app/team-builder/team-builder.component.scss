@@ -1,3 +1,5 @@
+@use '../shared/pitch/pitch';
+
 // Team cards (color bar, players listed), a bench of chips, a "move to" menu next to the tapped player,
 // and a sticky save bar. --team-color / --team-ink are set inline from the team's color.
 
@@ -529,4 +531,82 @@ app-team-score-bars {
       margin: 0;
     }
   }
+}
+
+// Pitch view: each team on a small striped field.
+
+// Two pitches per row (2 teams side by side, 3-4 teams as a 2x2 grid), one per row on phones.
+.teams.pitch-view {
+  max-width: 780px;
+  margin-inline: auto;
+
+  .team-card { width: calc(50% - 8px); }
+}
+
+.team-pitch {
+  @include pitch.field;
+  justify-content: space-evenly;
+  gap: var(--space-4);
+  max-width: none;
+  min-height: 14rem;
+  margin: 0 0.5rem 0.5rem;
+  padding: var(--space-5) var(--space-2);
+  border-radius: 10px;
+  // Stripes and goal boxes only: a team's own field has no halfway line or centre circle.
+  background: repeating-linear-gradient(to bottom, var(--pitch-turf) 0 2.5rem, var(--pitch-stripe) 2.5rem 5rem);
+
+  &::before { display: none; }
+
+  // Highlights the pitch a dragged bench player will land on.
+  &.cdk-drop-list-receiving { outline: 2px dashed var(--team-color, var(--accent)); }
+}
+
+.pitch-row {
+  @include pitch.position-row;
+  gap: var(--space-3);
+}
+
+.pitch-player {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  width: 84px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+
+  // Read-only (viewers, or a game is running): looks normal, just not clickable.
+  &:disabled {
+    cursor: default;
+    opacity: 1;
+  }
+}
+
+.pitch-name {
+  @include pitch.name-pill;
+}
+
+.pitch-empty {
+  margin: 0;
+  padding: 0 var(--space-2);
+  background: var(--surface);
+  border-radius: var(--radius-pill);
+}
+
+@media (max-width: 640px) {
+  .teams.pitch-view .team-card { width: 100%; }
+}
+
+// The image to share, shown before sending.
+.share-preview {
+  display: block;
+  width: 100%;
+  max-height: 65vh;
+  object-fit: contain;
+  border-radius: 8px;
 }

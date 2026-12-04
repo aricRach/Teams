@@ -11,6 +11,8 @@ export interface Player {
     [key: string]: Statistics
   };
   isGuest: boolean;
+  /** Picture for the player's avatar circle, uploaded from Edit Player (or set by hand in Firestore). */
+  photoUrl?: string;
 }
 
 export interface Statistics {

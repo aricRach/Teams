@@ -52,6 +52,10 @@ export class TeamOfTheWeekService {
   readonly totwPlayers = computed((): PlayerPerformance[] => sortByPosition(this.totwData()?.explanation ?? []));
   /** Forwards, midfielders, defenders: one pitch row each. */
   readonly totwRows = computed(() => splitIntoPositionRows(this.totwPlayers()));
+  /** The team of the week only has names (names are unique in a group), so photos are found by name. Inactive players included. */
+  readonly playerPhotosByName = computed(() =>
+    new Map([...(this.playersService.getInactivePlayers() ?? []), ...this.playersService.flattenPlayers(false, true)]
+      .map((player) => [player.name, player.photoUrl])));
 
   // A date is selected but no admin has generated a team for it yet.
   totwNotGenerated = computed(() =>

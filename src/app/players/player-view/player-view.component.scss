@@ -17,16 +17,31 @@
 
 .avatar {
   flex: none;
-  width: 30px;
-  height: 30px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font-size: 11px;
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.02em;
   background: var(--team-color, var(--surface-raised));
   color: var(--team-ink, var(--text-muted));
+}
+
+// A thin ring in the team color around the photo.
+.avatar.has-photo {
+  box-sizing: border-box;
+  padding: 2px;
+  overflow: hidden;
+}
+
+.avatar-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  pointer-events: none;
 }
 
 .player-text {

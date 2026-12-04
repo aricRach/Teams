@@ -1,0 +1,24 @@
+<div class="share-card" [id]="cardId">
+  <h1 class="share-title">{{ title() }}</h1>
+  <div class="share-teams">
+    @for (team of teams(); track team.teamKey) {
+      <section class="share-team" [ngStyle]="team.style">
+        <h2 class="share-team-name">{{ team.name }}</h2>
+        <div class="share-pitch">
+          @for (row of team.rows; track $index) {
+            <div class="share-row">
+              @for (player of row; track player.id) {
+                <div class="share-player">
+                  <app-player-avatar [name]="player.name" [photoUrl]="player.photoUrl" [ringColor]="team.color" [size]="104" />
+                  <span class="share-name">{{ player.name }}</span>
+                </div>
+              }
+            </div>
+          } @empty {
+            <p class="share-empty">No players yet</p>
+          }
+        </div>
+      </section>
+    }
+  </div>
+</div>

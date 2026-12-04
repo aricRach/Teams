@@ -23,12 +23,13 @@ export class MediaService {
   private cloudName = environment.storageCloudName;
   private uploadPreset = environment.storageUploadPreset;
 
-  //Uploads file to Cloudinary
-  upload(file: File) {
+  // Uploads a file to Cloudinary, into the group's gallery folder unless another folder is given.
+  upload(file: File, folder = `groups/${this.playersService.selectedGroup().id}/photos`) {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('upload_preset', this.uploadPreset);
-    formData.append('folder', `groups/${this.playersService.selectedGroup().id}/photos`);
+    // Only works when the upload preset has no fixed folder: an unsigned preset's folder wins over this one.
+    formData.append('folder', folder);
 
     return fetch(`https://api.cloudinary.com/v1_1/${this.cloudName}/auto/upload`, {
       method: 'POST',

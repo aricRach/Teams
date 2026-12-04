@@ -1,5 +1,11 @@
 <div class="player-view-container">
-  <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+  <span class="avatar" [class.has-photo]="showPhoto()" aria-hidden="true">
+    @if (showPhoto()) {
+      <img class="avatar-photo" [src]="player().photoUrl" alt="" draggable="false" (error)="photoFailed.set(true)" />
+    } @else {
+      {{ initials() }}
+    }
+  </span>
   <span class="player-text">
     <span class="name-row">
       @if (dragHandle()) {

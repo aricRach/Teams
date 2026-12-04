@@ -4,7 +4,7 @@ import {toSignal} from '@angular/core/rxjs-interop';
 import {FantasyResultsService} from './fantasy-results.service';
 import {buildLeaderboard} from '../utils/leaderboard.util';
 import {totalPoints} from '../utils/fantasy-points.util';
-import {splitIntoPitchRows} from '../utils/pitch-rows.util';
+import {splitIntoPitchRows} from '../../shared/pitch/pitch-rows.util';
 import {describePickPoints} from '../fantasy-points/utils/pick-breakdown.util';
 
 /**
@@ -94,6 +94,7 @@ export class FantasyPointsService {
   });
 
   readonly pitchRows = computed(() => splitIntoPitchRows(this.managerScores()?.scores ?? []));
+  readonly playerPhotos = this.fantasyResultsService.playerPhotos;
 
   /** The tapped card; cleared when the manager or day changes. */
   readonly selectedPlayerId = linkedSignal<string | null>(() => {

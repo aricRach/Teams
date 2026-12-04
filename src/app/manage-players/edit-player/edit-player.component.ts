@@ -3,10 +3,11 @@ import { GenericFormComponent,} from 'ui';
 import {FormsModule} from '@angular/forms';
 import {EditPlayerService} from '../services/edit-player.service';
 import {FormLayoutComponent} from '../../shared/layouts/form-layout/form-layout.component';
+import {PlayerAvatarComponent} from '../../shared/player-avatar/player-avatar.component';
 
 @Component({
   selector: 'app-edit-player',
-  imports: [GenericFormComponent, FormsModule, FormLayoutComponent],
+  imports: [GenericFormComponent, FormsModule, FormLayoutComponent, PlayerAvatarComponent],
   providers: [EditPlayerService],
   templateUrl: './edit-player.component.html',
   standalone: true,

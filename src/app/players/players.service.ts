@@ -204,7 +204,15 @@ export class PlayersService {
   readonly updatePlayerDetails = createMutation({
     run: async (player: Player, editedPlayer: Player) => {
       await this.playersApiService.updatePlayerDetails(this.selectedGroup().id, editedPlayer, player);
-      this.updatePlayerSignal(editedPlayer);
+      // Only the edited fields, on the player as they are now, so a photo uploaded meanwhile is kept.
+      const currentPlayer = this.flattenPlayers(false, true).find(groupPlayer => groupPlayer.id === editedPlayer.id) ?? editedPlayer;
+      this.updatePlayerSignal({
+        ...currentPlayer,
+        name: editedPlayer.name,
+        rating: editedPlayer.rating,
+        email: editedPlayer.email,
+        isGuest: editedPlayer.isGuest,
+      });
 
       if(player.email && editedPlayer.email && player.email !== editedPlayer.email) {
         await this.membersService.replaceEmail(this.selectedGroup().id, player.email, editedPlayer.email);

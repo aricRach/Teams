@@ -11,3 +11,37 @@
   justify-content: center;
   width: 100%;
 }
+
+// The whole panel opens the match page.
+.panel-link {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--radius-card);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px -6px rgb(0 0 0 / 0.25);
+  }
+}
+
+// A hint that the matches open: the first card lifts and glows for 8 seconds (5 x 1.6s) after the page loads, then stays still.
+.panel-link:first-child {
+  animation: tap-hint 1.6s ease-in-out 0.6s 5;
+}
+
+@keyframes tap-hint {
+  0%, 100% {
+    transform: none;
+    box-shadow: none;
+  }
+  50% {
+    transform: translateY(-4px) scale(1.02);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent), 0 8px 18px -8px rgb(0 0 0 / 0.3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-link:first-child { animation: none; }
+}

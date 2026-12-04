@@ -14,6 +14,12 @@ import {PopupsService} from 'ui';
 import {createMutation} from '../shared/optimistic/run-optimistic';
 import {TeamBuilderApiService} from './team-builder-api.service';
 import {filterPlayersByName} from '../utils/player-name-search.util';
+import {splitIntoPitchRows} from '../shared/pitch/pitch-rows.util';
+import {ShareImageService} from './share-teams/share-image.service';
+import {ShareCardTeam, TEAMS_SHARE_CARD_ID} from './share-teams/teams-share-card.component';
+
+export type TeamView = 'pitch' | 'list';
+const TEAM_VIEW_STORAGE_KEY = 'teamBuilderView';
 
 
 @Injectable()
@@ -50,6 +56,39 @@ export class TeamBuilderService {
 
   toggleRatings(): void {
     this.showRating.update(show => !show);
+  }
+
+  // Teams on small pitches (the default) or as lists. Remembered in this browser.
+  readonly teamViewOptions: TeamView[] = ['pitch', 'list'];
+  readonly teamView = signal<TeamView>(localStorage.getItem(TEAM_VIEW_STORAGE_KEY) === 'list' ? 'list' : 'pitch');
+  readonly isPitchView = computed(() => this.teamView() === 'pitch');
+
+  setTeamView(view: TeamView): void {
+    this.teamView.set(view);
+    localStorage.setItem(TEAM_VIEW_STORAGE_KEY, view);
+  }
+
+  // Share: the teams as one image for the group chat (no ratings, they stay private).
+  readonly shareImage = inject(ShareImageService);
+  readonly shareCardId = TEAMS_SHARE_CARD_ID;
+  // Set when Share is tapped, so the date is the day of sharing even if the page was opened the day before.
+  readonly shareTitle = signal('');
+  readonly shareCardTeams = computed<ShareCardTeam[]>(() => this.teamKeys().map(key => ({
+    teamKey: key,
+    name: this.teamNames()[key],
+    color: this.teamColors()[key],
+    style: this.teamColorStyles()[key],
+    rows: this.teamPitchRows()[key],
+  })));
+
+  shareTeams(): void {
+    const date = new Date().toLocaleDateString('en-GB', {weekday: 'short', day: 'numeric', month: 'short'});
+    this.shareTitle.set(`${this.playersService.selectedGroup()?.name ?? 'Teams'} · ${date}`);
+    void this.shareImage.createImage.run(this.shareCardId);
+  }
+
+  sendSharedTeams(): void {
+    this.shareImage.sendImage(this.shareTitle());
   }
   readonly teamAliases = this.playersService.teamAliases;
   readonly teamColors = this.playersService.teamColors;
@@ -108,6 +147,9 @@ export class TeamBuilderService {
   );
   readonly teamPlayers = computed<Record<string, Player[]>>(() =>
     Object.fromEntries(this.teamKeys().map(key => [key, this.teams()[key]?.players ?? []]))
+  );
+  readonly teamPitchRows = computed<Record<string, Player[][]>>(() =>
+    Object.fromEntries(this.teamKeys().map(key => [key, splitIntoPitchRows(this.teamPlayers()[key])]))
   );
   readonly teamTotals = computed<Record<string, number>>(() =>
     Object.fromEntries(this.teamKeys().map(key => [key, totalRating(this.teamPlayers()[key])]))
