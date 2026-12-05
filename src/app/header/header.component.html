@@ -1,6 +1,11 @@
 <div class="in-row space-between">
   <app-navigation-bar [redirectBrandLink]="'/select-group'" [showMenuInSmallScreens]="true" [navItems]="navItems()" [title]="title()"></app-navigation-bar>
   <div class="in-row">
+    @if(installAppService.showInstall()) {
+      <button class="button-icon" (click)="installAppService.install()" title="Install app" aria-label="Install app">
+        <img width="24" height="24" src="assets/icons/download.svg" alt="install app">
+      </button>
+    }
     @if(showShare()) {
       <button class="button-icon" (click)="share.emit()" title="Share link" aria-label="Share link">
         <img width="30" height="30" src="assets/icons/share.svg" alt="share">
