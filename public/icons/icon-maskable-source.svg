@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#00b894"/><rect x="64" width="64" height="512" fill="#00a383"/><rect x="192" width="64" height="512" fill="#00a383"/><rect x="320" width="64" height="512" fill="#00a383"/><rect x="448" width="64" height="512" fill="#00a383"/>
+<g transform="translate(256 256) scale(0.8) translate(-256 -262)"><g fill="none" stroke="#ffffff" stroke-width="14" stroke-linejoin="round">
+      <rect x="106" y="112" width="300" height="196" rx="6"/>
+      <line x1="256" y1="112" x2="256" y2="308"/>
+      <circle cx="256" cy="210" r="39.2"/>
+      <rect x="106" y="161" width="48" height="98"/>
+      <rect x="358" y="161" width="48" height="98"/>
+    </g>
+    <circle cx="256" cy="210" r="11.200000000000001" fill="#ffffff"/><text x="256" y="420" text-anchor="middle" font-family="Arial Black, Segoe UI Black, sans-serif" font-size="100" fill="#ffffff">Rach</text></g></svg>

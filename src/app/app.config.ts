@@ -12,6 +12,7 @@ import {PopupsService} from 'ui';
 import {provideHttpClient, withInterceptors, withInterceptorsFromDi} from '@angular/common/http';
 import {authInterceptor} from './auth.interceptor';
 import {provideNativeDateAdapter} from '@angular/material/core';
+import {InstallAppService} from './install-app/install-app.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -29,6 +30,7 @@ export const appConfig: ApplicationConfig = {
     provideFirestore(() => getFirestore()),
     provideAuth(() => getAuth()),
     provideAppInitializer(() => inject(Auth).authStateReady()),
+    provideAppInitializer(() => { inject(InstallAppService); }), // listen for the install prompt from the start
     provideHttpClient(withInterceptorsFromDi(), withInterceptors([authInterceptor])),
     DatePipe,
     provideNativeDateAdapter(),

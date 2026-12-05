@@ -4,6 +4,7 @@ import {NavigationBarComponent} from 'ui'
 import {UserService} from '../user/user.service';
 import {FormsModule} from '@angular/forms';
 import {AdminControlComponent} from '../admin/admin-control/admin-control.component';
+import {InstallAppService} from '../install-app/install-app.service';
 
 @Component({
   selector: 'app-header',
@@ -16,6 +17,7 @@ import {AdminControlComponent} from '../admin/admin-control/admin-control.compon
 export class HeaderComponent {
 
   private dialog = inject(MatDialog);
+  protected installAppService = inject(InstallAppService);
 
   title = input<string>('TeamsRach');
   navItems = input<any[]>([]);
