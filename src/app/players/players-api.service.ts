@@ -54,20 +54,13 @@ export class PlayersApiService {
       return false;
     }
 
-    const playersRef = collection(this.firestore, `groups/${groupId}/players`);
-    const allPlayersSnap = await getDocs(playersRef);
-    const playerNameToDocId = new Map<string, string>(
-      allPlayersSnap.docs.map(playerDoc => [(playerDoc.data() as any).name as string, playerDoc.id])
-    );
-
+    // Write by doc id (player.id is the doc id). Matching by name skipped players whose stored name
+    // isn't lowercase, so their team was never saved. `update` fails the whole batch if a doc is missing,
+    // so a save never reports success while some players weren't written.
     const batch = writeBatch(this.firestore);
     for (const player of players) {
       const { statistics, ...playerData } = player;
-      const normalizedPlayerName = playerData.name.toLowerCase();
-      const playerDocId = playerNameToDocId.get(normalizedPlayerName);
-      if (!playerDocId) continue;
-      const playerDocRef = doc(this.firestore, `groups/${groupId}/players/${playerDocId}`);
-      batch.set(playerDocRef, { ...playerData, name: normalizedPlayerName }, { merge: true });
+      batch.update(doc(this.firestore, `groups/${groupId}/players/${player.id}`), playerData);
     }
 
     await batch.commit();
