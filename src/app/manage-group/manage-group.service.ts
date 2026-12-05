@@ -1,4 +1,4 @@
-import { computed, inject, Injectable, signal, WritableSignal } from '@angular/core';
+import { computed, inject, Injectable, linkedSignal, signal, WritableSignal } from '@angular/core';
 import { Validators } from '@angular/forms';
 import { Auth } from '@angular/fire/auth';
 import { PopupsService } from 'ui';
@@ -14,6 +14,14 @@ export class ManageGroupService {
   private playersService = inject(PlayersService);
   private popupsService = inject(PopupsService);
   private auth = inject(Auth);
+
+  groupName = computed<string>(() => this.playersService.selectedGroup()?.name ?? '');
+  // Follows the saved name (also after a rollback) while still being editable.
+  nameInput = linkedSignal(() => this.groupName());
+  canSaveName = computed(() => {
+    const name = this.nameInput().trim();
+    return name !== '' && name !== this.groupName();
+  });
 
   adminEmailInput = signal('');
   memberEmailInput = signal('');
@@ -34,6 +42,23 @@ export class ManageGroupService {
   // The owner and you can't be removed from admins, so nobody locks themselves out.
   canRemoveAdmin(email: string): boolean {
     return email !== this.owner() && email !== this.myEmail;
+  }
+
+  saveName() {
+    if (!this.canSaveName()) return;
+    const name = this.nameInput().trim();
+    const groupId = this.groupId();
+    const previousGroup = this.playersService.selectedGroup();
+    runOptimistic({
+      apply: () => {
+        this.playersService.selectedGroup.update((group: any) => ({ ...group, name }));
+        // Clear the saved group list so /select-group reloads it with the new name.
+        this.playersService.userGroups.set(null);
+      },
+      rollback: () => this.playersService.selectedGroup.set(previousGroup),
+      commit: () => this.manageGroupApi.updateName(groupId, name),
+      onError: () => this.popupsService.addErrorPopOut('Could not update team name, so it was changed back.'),
+    });
   }
 
   addAdmin() {
