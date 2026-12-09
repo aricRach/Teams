@@ -1,5 +1,6 @@
 import {inject, Injectable} from '@angular/core';
-import {arrayRemove, arrayUnion, doc, Firestore, writeBatch} from '@angular/fire/firestore';
+import {Firestore} from '@angular/fire/firestore';
+import {arrayRemove, arrayUnion, doc, writeBatch} from 'firebase/firestore';
 import {Player, TeamsOptions} from '../players/models/player.model';
 
 @Injectable({

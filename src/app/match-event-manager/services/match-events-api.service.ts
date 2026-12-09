@@ -1,20 +1,7 @@
 import { inject, Injectable } from '@angular/core';
-import {
-  addDoc,
-  collection,
-  collectionData,
-  doc,
-  DocumentReference,
-  Firestore,
-  getDocs,
-  orderBy,
-  query,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  where,
-  writeBatch
-} from '@angular/fire/firestore';
+import {Firestore} from '@angular/fire/firestore';
+import {addDoc, collection, doc, DocumentReference, getDocs, orderBy, query, serverTimestamp, setDoc, updateDoc, where, writeBatch} from 'firebase/firestore';
+import {collectionData} from 'rxfire/firestore';
 import { Observable } from 'rxjs';
 import { MatchEventRecord, MatchRecord } from '../models/match-event.model';
 import { deleteInBatches } from '../../shared/firestore/delete-in-batches';

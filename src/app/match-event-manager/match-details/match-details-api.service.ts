@@ -1,5 +1,6 @@
 import {inject, Injectable} from '@angular/core';
-import {collection, doc, Firestore, getDoc, getDocs, orderBy, query, where} from '@angular/fire/firestore';
+import {Firestore} from '@angular/fire/firestore';
+import {collection, doc, getDoc, getDocs, orderBy, query, where} from 'firebase/firestore';
 import {MatchEventRecord, MatchRecord} from '../models/match-event.model';
 import {Player} from '../../players/models/player.model';
 

@@ -1,8 +1,6 @@
-import {Injectable, PLATFORM_ID, Inject, signal, inject} from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
-import {Auth, signInWithPopup, GoogleAuthProvider, getAuth} from '@angular/fire/auth'
-import { initializeApp, FirebaseApp } from '@angular/fire/app';
-import { environment } from '../../environments/environment';
+import {Injectable, signal, inject} from '@angular/core';
+import {Auth} from '@angular/fire/auth';
+import {GoogleAuthProvider, signInWithPopup} from 'firebase/auth';
 import {Router} from '@angular/router';
 import {SpinnerService} from '../spinner.service';
 import {PopupsService} from 'ui';
@@ -11,30 +9,14 @@ import {PopupsService} from 'ui';
   providedIn: 'root'
 })
 export class UserService {
-  private firebaseApp!: FirebaseApp;
-  private auth!: Auth;
+  private auth = inject(Auth);
   private spinnerService = inject(SpinnerService);
   popoutService = inject(PopupsService);
   provider = new GoogleAuthProvider();
   user = signal<any>(null);
   router = inject(Router);
 
-  constructor(@Inject(PLATFORM_ID) private platformId: object) {}
-
-  /** Lazy Initialization (Only Runs When Needed) */
-  private ensureFirebaseInitialized() {
-    if (!this.firebaseApp && isPlatformBrowser(this.platformId)) {
-      this.firebaseApp = initializeApp(environment.firebase);
-      this.auth = getAuth(this.firebaseApp);
-    }
-  }
-
   googleLogin() {
-    this.ensureFirebaseInitialized(); // Initialize Firebase only if not already initialized
-    if (!this.auth) {
-      console.error("Firebase Auth is not available (Possibly SSR mode).");
-      return;
-    }
     const redirectTo = localStorage.getItem('redirectTo') || '/select-group';
     if(this.auth.currentUser) {
       this.user.set(this.auth.currentUser);

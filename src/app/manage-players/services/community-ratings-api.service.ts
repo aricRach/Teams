@@ -1,5 +1,7 @@
 import {inject, Injectable} from '@angular/core';
-import {collection, collectionData, doc, Firestore, getDocs, writeBatch} from '@angular/fire/firestore';
+import {Firestore} from '@angular/fire/firestore';
+import {collection, doc, getDocs, writeBatch} from 'firebase/firestore';
+import {collectionData} from 'rxfire/firestore';
 
 @Injectable({
   providedIn: 'root'

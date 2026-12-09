@@ -1,7 +1,8 @@
 import {inject, Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {environment} from '../../../environments/environment';
-import {doc, Firestore, getDoc, setDoc} from '@angular/fire/firestore';
+import {Firestore} from '@angular/fire/firestore';
+import {doc, getDoc, setDoc} from 'firebase/firestore';
 import {firstValueFrom} from 'rxjs';
 import {PlayersService} from '../../players/players.service';
 

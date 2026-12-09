@@ -1,5 +1,6 @@
 import {inject, Injectable} from '@angular/core';
-import {doc, Firestore, setDoc} from '@angular/fire/firestore';
+import {Firestore} from '@angular/fire/firestore';
+import {doc, setDoc} from 'firebase/firestore';
 import {FantasyMeta} from './fantasy-api.service';
 
 @Injectable({
