@@ -1,5 +1,6 @@
 import {inject, Injectable} from '@angular/core';
-import {arrayRemove, arrayUnion, doc, Firestore, updateDoc} from '@angular/fire/firestore';
+import {Firestore} from '@angular/fire/firestore';
+import {arrayRemove, arrayUnion, doc, updateDoc} from 'firebase/firestore';
 
 @Injectable({
   providedIn: 'root'

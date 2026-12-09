@@ -1,4 +1,5 @@
-import {DocumentReference, Firestore, writeBatch} from '@angular/fire/firestore';
+import {Firestore} from '@angular/fire/firestore';
+import {DocumentReference, writeBatch} from 'firebase/firestore';
 
 /** A Firestore batch holds at most 500 writes. */
 const BATCH_LIMIT = 500;

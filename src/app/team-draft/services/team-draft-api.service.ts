@@ -1,18 +1,7 @@
 import {inject, Injectable} from '@angular/core';
-import {
-  addDoc,
-  collection,
-  collectionData,
-  doc,
-  docData,
-  Firestore,
-  getDocs,
-  orderBy,
-  query,
-  runTransaction,
-  serverTimestamp,
-  writeBatch,
-} from '@angular/fire/firestore';
+import {Firestore} from '@angular/fire/firestore';
+import {addDoc, collection, doc, getDocs, orderBy, query, runTransaction, serverTimestamp, writeBatch} from 'firebase/firestore';
+import {collectionData, docData} from 'rxfire/firestore';
 import {map, Observable} from 'rxjs';
 import {ChatMessage} from 'ui';
 import {TeamDraftSession} from '../models/team-draft-session.model';

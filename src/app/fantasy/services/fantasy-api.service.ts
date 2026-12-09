@@ -1,5 +1,6 @@
 import {inject, Injectable} from '@angular/core';
-import {collection, doc, Firestore, getDoc, getDocs, setDoc} from '@angular/fire/firestore';
+import {Firestore} from '@angular/fire/firestore';
+import {collection, doc, getDoc, getDocs, setDoc} from 'firebase/firestore';
 
 export interface FantasyPick {
   playerIds: string[];

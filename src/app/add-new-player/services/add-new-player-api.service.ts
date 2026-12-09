@@ -1,6 +1,7 @@
 import {inject, Injectable} from '@angular/core';
 import {Player} from '../../players/models/player.model';
-import {collection, doc, Firestore, getDoc, getDocs, query, setDoc, where} from '@angular/fire/firestore';
+import {Firestore} from '@angular/fire/firestore';
+import {collection, doc, getDoc, getDocs, query, setDoc, where} from 'firebase/firestore';
 import {Auth} from '@angular/fire/auth';
 import {DuplicatePlayerError} from '../../players/errors/duplicate-player-error';
 

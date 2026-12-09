@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
-import { collection, Firestore, getDocs, query, serverTimestamp, where, writeBatch, doc } from '@angular/fire/firestore';
+import {Firestore} from '@angular/fire/firestore';
+import {collection, getDocs, query, serverTimestamp, where, writeBatch, doc} from 'firebase/firestore';
 import { MatchEventRecord, MatchRecord } from '../match-event-manager/models/match-event.model';
 
 @Injectable({

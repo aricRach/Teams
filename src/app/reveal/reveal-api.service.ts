@@ -1,5 +1,7 @@
 import { inject, Injectable } from '@angular/core';
-import { doc, docData, Firestore, serverTimestamp, setDoc } from '@angular/fire/firestore';
+import {Firestore} from '@angular/fire/firestore';
+import {doc, serverTimestamp, setDoc} from 'firebase/firestore';
+import {docData} from 'rxfire/firestore';
 import { Observable } from 'rxjs';
 
 export type Position = 'DEF' | 'MID' | 'FWD';

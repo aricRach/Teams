@@ -1,19 +1,7 @@
 import {inject, Injectable} from '@angular/core';
-import {
-  collection,
-  collectionData,
-  deleteField,
-  doc,
-  DocumentReference,
-  Firestore,
-  getDoc,
-  getDocs,
-  or,
-  query, setDoc,
-  updateDoc,
-  where,
-  writeBatch
-} from '@angular/fire/firestore';
+import {Firestore} from '@angular/fire/firestore';
+import {collection, deleteField, doc, DocumentReference, getDoc, getDocs, or, query, setDoc, updateDoc, where, writeBatch} from 'firebase/firestore';
+import {collectionData} from 'rxfire/firestore';
 import {Auth} from '@angular/fire/auth';
 import {from, map, Observable} from 'rxjs';
 import {DuplicatePlayerError} from './errors/duplicate-player-error';
