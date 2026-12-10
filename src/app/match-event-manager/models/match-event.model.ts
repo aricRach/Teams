@@ -32,6 +32,17 @@ export interface MatchRecord {
   teamAliasSnapshot?: Record<string, string>;
   // 'day' when the match was voided by "Void the whole day", so Restore day brings back only those matches.
   voidedBy?: 'day' | null;
+  // The match's goals, saved with the match so statistics don't need every match's events (see match-goals.util.ts).
+  goals?: MatchGoal[];
+}
+
+/** A goal as saved on its match: only what the statistics need. */
+export interface MatchGoal {
+  type: 'player_goal' | 'own_goal';
+  playerId?: string;
+  teamKey?: string;
+  minute?: number | null;
+  timerMs?: number;
 }
 
 export interface MatchEventRecord {

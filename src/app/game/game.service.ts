@@ -5,8 +5,11 @@ import {PlayersService} from '../players/players.service';
 import {GameDetails, GameStatus, MatchEventsManagerService} from '../match-event-manager/services/match-events-manager.service';
 import {ComputedStatisticsService} from '../statistics/services/computed-statistics.service';
 import {isScoringEvent} from '../match-event-manager/utils/scoring.util';
+import {MatchEventRecord} from '../match-event-manager/models/match-event.model';
 import {collapseExtraTeams} from '../utils/collapse-extra-teams.util';
-import {ModalsService} from 'ui';
+import {ModalsService, PopupsService} from 'ui';
+import {MatchEventsApiService} from '../match-event-manager/services/match-events-api.service';
+import {createMutation} from '../shared/optimistic/run-optimistic';
 
 export type GameMode = 'single' | 'league';
 
@@ -17,6 +20,8 @@ export class GameService {
   matchEventsService = inject(MatchEventsManagerService);
   computedStatsService = inject(ComputedStatisticsService);
   private modalsService = inject(ModalsService);
+  private popupsService = inject(PopupsService);
+  private matchEventsApiService = inject(MatchEventsApiService);
   private liveMatchResumeService = inject(LiveMatchResumeService);
 
   computedStats = computed(() => this.computedStatsService.statsMap())
@@ -70,24 +75,39 @@ export class GameService {
 
   readonly teamBuilderUrl = computed(() => this.playersService.groupUrl('teams'));
 
-  async endGame(teams: any, slot = 1) {
+  /**
+   * Reads the match's events, saves the result and their goals on the match. `run` returns false when the game
+   * could not be ended (the read or the save failed): the match stays live so End can be pressed again.
+   */
+  readonly endGame = createMutation<[teams: any, slot: number], void>({
+    run: (teams, slot) => this.saveEndedGame(teams, slot),
+    onSuccess: () => {
+      // Moves on the game page aren't saved one by one: keep the teams that just played.
+      void this.playersService.savePlayers.run(undefined, true);
+      void this.clearFantasyActiveIfNoLiveMatch();
+    },
+    onError: (error) => {
+      console.error(error);
+      this.popupsService.addErrorPopOut('Could not end the game, so it is still live. Press End again.');
+    },
+  });
+
+  private async saveEndedGame(teams: any, slot: number): Promise<void> {
     let team1Score = 0;
     let team2Score = 0;
     const groupId = this.playersService.selectedGroup()?.id;
     const matchId = this.matchEventsService.liveMatchIdFor(slot);
+    // Read once: the score comes from them, and their goals are saved on the match.
+    // If the read fails nothing is saved: ending without them would store a 0-0 match with no goals.
+    let events: MatchEventRecord[] = [];
     if (groupId && matchId) {
-      try {
-        const eventsObservable = (this.matchEventsService as any).matchEventsApiService.getEvents(groupId, matchId);
-        const events = (await firstValueFrom(eventsObservable)) as any[];
-        events.forEach((ev: any) => {
-          if (isScoringEvent(ev)) {
-            if (ev.teamKey === teams.team1) team1Score++;
-            if (ev.teamKey === teams.team2) team2Score++;
-          }
-        });
-      } catch (e) {
-        console.error(e);
-      }
+      events = await firstValueFrom(this.matchEventsApiService.getEvents(groupId, matchId));
+      events.forEach(event => {
+        if (isScoringEvent(event)) {
+          if (event.teamKey === teams.team1) team1Score++;
+          if (event.teamKey === teams.team2) team2Score++;
+        }
+      });
     }
 
     let gameStatus: GameStatus = GameStatus.Decided;
@@ -116,16 +136,15 @@ export class GameService {
 
     const gameDetails: GameDetails = {gameStatus, winner, loser, wonTeamScore, loseTeamScore};
 
-    await this.matchEventsService.endGameAndPersist(gameDetails, slot);
-    // Moves on the game page aren't saved one by one: keep the teams that just played.
-    void this.playersService.savePlayers.run(undefined, true);
+    await this.matchEventsService.endGameAndPersist(gameDetails, events, slot);
+  }
 
-    if (!this.matchEventsService.hasAnyLiveMatch()) {
-      try {
-        await this.playersService.setFantasyMetaIsActive(false);
-      } catch (e) {
-        console.error('Failed to clear fantasy meta isActive flag:', e);
-      }
+  private async clearFantasyActiveIfNoLiveMatch(): Promise<void> {
+    if (this.matchEventsService.hasAnyLiveMatch()) return;
+    try {
+      await this.playersService.setFantasyMetaIsActive(false);
+    } catch (e) {
+      console.error('Failed to clear fantasy meta isActive flag:', e);
     }
   }
 }

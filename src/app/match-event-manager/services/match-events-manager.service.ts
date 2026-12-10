@@ -8,6 +8,7 @@ import { PopupsService } from 'ui';
 import { elapsedMsToGameMinute } from '../utils/timer-display';
 import { MatchEventRecord, MatchRecord } from '../models/match-event.model';
 import { isScoringEvent } from '../utils/scoring.util';
+import { buildMatchGoals } from '../utils/match-goals.util';
 import { Player } from '../../players/models/player.model';
 import { firstValueFrom } from 'rxjs';
 
@@ -276,7 +277,8 @@ export class MatchEventsManagerService {
     }
   }
 
-  async endGameAndPersist(gameDetails: GameDetails, slot = SINGLE_SLOT): Promise<void> {
+  /** `events` are the match's events, read by the game page for the score: their goals are saved on the match. */
+  async endGameAndPersist(gameDetails: GameDetails, events: MatchEventRecord[], slot = SINGLE_SLOT): Promise<void> {
     const selectedGroup = this.playersService.selectedGroup();
     if (!selectedGroup?.id || !gameDetails.gameStatus) {
       return Promise.reject();
@@ -308,6 +310,7 @@ export class MatchEventsManagerService {
       winnerPlayerIds,
       loserPlayerIds,
       gameStatus: gameDetails.gameStatus,
+      goals: buildMatchGoals(events),
       endedAt: new Date()
     });
     // The match itself is saved as of here - clear the live flag so the slot is
@@ -356,6 +359,7 @@ export class MatchEventsManagerService {
       loserPlayerIds: newMatch.loserPlayerIds,
       gameStatus: newMatch.gameStatus,
       mode: newMatch.mode,
+      goals: buildMatchGoals(newEvents),
       endedAt: newMatch.endedAt || (newMatch.status === 'completed' ? new Date() : undefined),
       // A match whose status is changed here is no longer part of a voided day, so Restore day leaves it alone.
       ...(newMatch.status !== oldMatch.status ? { voidedBy: null } : {})

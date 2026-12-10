@@ -306,19 +306,22 @@ export abstract class ParallelSlotsGameService {
     return true;
   }
 
-  async endGame(slot: number): Promise<void> {
+  /** Returns false when the game could not be ended and the slot is still playing. */
+  async endGame(slot: number): Promise<boolean> {
     const [team1, team2] = this.slotTeams(slot);
-    if (!team1 || !team2) return;
+    if (!team1 || !team2) return true;
 
     if (!this.slotLive(slot)) {
       this.freeSlot(slot);
       this.retargetActiveSlot(slot);
-      return;
+      return true;
     }
 
-    await this.gameService.endGame({ team1, team2 }, slot);
+    const ended = await this.gameService.endGame.run({ team1, team2 }, slot);
+    if (!ended) return false;
     this.freeSlot(slot);
     this.retargetActiveSlot(slot);
+    return true;
   }
 
   async resetGame(slot: number): Promise<void> {

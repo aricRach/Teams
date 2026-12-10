@@ -1,6 +1,7 @@
 import { MatchEventRecord, MatchRecord } from '../../models/match-event.model';
 import { MatchLineups } from './match-lineup.util';
 import { goalsFor } from './goal-result.util';
+import { buildMatchGoals } from '../../utils/match-goals.util';
 
 // What a game added to a day takes from that day's matches (newest first).
 export interface DaySettings {
@@ -46,6 +47,7 @@ export function buildAddedMatch(
     winnerPlayerIds: lineups[winner] ?? [],
     loserPlayerIds: lineups[loser] ?? [],
     teamKeys: [winner, loser],
+    goals: buildMatchGoals(goalEvents),
     mode,
     teamAliasSnapshot: day.teamAliasSnapshot,
     createdBy,

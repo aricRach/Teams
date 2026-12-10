@@ -26,8 +26,8 @@ export class SingleGameComponent {
   }
 
   async onEnd(slot: number): Promise<void> {
-    await this.single.endGame(slot);
-    this.board().stopwatchForSlot(slot)?.clear();
+    const ended = await this.single.endGame(slot);
+    if (ended) this.board().stopwatchForSlot(slot)?.clear();
   }
 
   recordGoal(goal: { player: Player; teamKey: string }): void {

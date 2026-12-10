@@ -2,9 +2,14 @@ import {computed, inject, Injectable} from '@angular/core';
 import {MatchEventsApiService} from './match-events-api.service';
 import {PlayersService} from '../../players/players.service';
 import {MatchEventRecord, MatchRecord} from '../models/match-event.model';
-import {rxResource, toObservable} from '@angular/core/rxjs-interop';
-import {combineLatest, filter, firstValueFrom, map, of, switchMap} from 'rxjs';
+import {rxResource} from '@angular/core/rxjs-interop';
+import {of} from 'rxjs';
+import {goalsAsEvents} from '../utils/match-goals.util';
 
+/**
+ * Every completed match with its goals, for the statistics. The goals are saved on the match itself,
+ * so this needs only the matches query, not each match's events.
+ */
 @Injectable({providedIn: 'root'})
 export class AllMatchDataService {
   private playersService = inject(PlayersService);
@@ -24,40 +29,15 @@ export class AllMatchDataService {
     ((this.matchesResource.value() as MatchRecord[]) || []).filter(m => m.status === 'completed')
   );
 
-  private relevantMatches$ = toObservable(this.relevantMatches);
+  readonly isInitialLoading = computed(() => this.matchesResource.isLoading() && !this.matchesResource.hasValue());
 
-  eventsResource = rxResource({
-    params: () => ({groupId: this.groupId()}),
-    stream: ({params}) => {
-      if (!params.groupId) return of([]);
-      return this.relevantMatches$.pipe(
-        switchMap(matches => {
-          if (!matches.length) return of([]);
-          return combineLatest(
-            matches.map(match =>
-              this.matchEventsApi.getAllEvents(params.groupId!, match.id!).pipe(
-                map(events => ({match, events}))
-              )
-            )
-          );
-        })
-      );
-    }
-  });
-
-  readonly isInitialLoading = computed(() =>
-    (this.matchesResource.isLoading() && !this.matchesResource.hasValue()) ||
-    (this.eventsResource.isLoading() && !this.eventsResource.hasValue())
-  );
-
-  readonly hasError = computed(() => !!this.matchesResource.error() || !!this.eventsResource.error());
+  readonly hasError = computed(() => !!this.matchesResource.error());
 
   reload(): void {
     this.matchesResource.reload();
-    this.eventsResource.reload();
   }
 
   matchesWithEvents = computed<{match: MatchRecord; events: MatchEventRecord[]}[]>(() =>
-    this.eventsResource.value() ?? []
+    this.relevantMatches().map(match => ({match, events: goalsAsEvents(match.goals ?? [])}))
   );
 }
