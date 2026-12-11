@@ -1,12 +1,11 @@
 import {computed, inject, Injectable, linkedSignal} from '@angular/core';
-import {toDisplayMinute} from '../utils/timer-display';
-import {MatchEventRecord, MatchRecord} from '../models/match-event.model';
+import {MatchRecord} from '../models/match-event.model';
 import {PlayersService} from '../../players/players.service';
 import {PlayersApiService} from '../../players/players-api.service';
 import {MatchEventsApiService} from './match-events-api.service';
 import {ActivatedRoute, Router} from '@angular/router';
 import {rxResource} from '@angular/core/rxjs-interop';
-import {forkJoin, map, of, take} from 'rxjs';
+import {of, take} from 'rxjs';
 import {formatDateToString} from '../../utils/date-utils';
 import {PanelScorer} from '../../game/shared/game-slot-panel.component';
 
@@ -21,7 +20,7 @@ export interface MatchPanelData {
   mode: 'single' | 'league';
 }
 import {formatTeamLabel} from '../../utils/team-label.util';
-import {isScoringEvent} from '../utils/scoring.util';
+import {buildPanelScorers} from '../utils/panel-scorers.util';
 
 @Injectable()
 export class MatchTimelineService {
@@ -56,17 +55,14 @@ export class MatchTimelineService {
     const matches = [...this.matchesForSelectedDate()].sort(
       (a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0)
     );
-    const eventsMap = this.eventsResource.value() || {};
     const nameMap = this.playerNameMap();
 
     const resolveNames = (ids?: string[]): string[] =>
       (ids || []).map((id) => nameMap.get(id) ?? id);
+    const scorerName = (playerId: string | undefined): string =>
+      (playerId && nameMap.get(playerId)) || 'Goal';
 
     return matches.map((match: MatchRecord, index: number): MatchPanelData => {
-      const events =
-        (eventsMap as Record<string, MatchEventRecord[]>)[match.id!] || [];
-      const goals = events.filter((e: MatchEventRecord) => isScoringEvent(e));
-
       const winnerName = match.winner
         ? formatTeamLabel(match.winner, match.teamAliasSnapshot?.[match.winner])
         : 'Team A';
@@ -79,15 +75,7 @@ export class MatchTimelineService {
 
       const teamKeys = [match.winner, match.loser].filter((k): k is string => !!k);
 
-      const scorers: PanelScorer[] = events
-        .filter((e) => isScoringEvent(e))
-        .map((e) => ({
-          name: e.playerNameSnapshot ?? 'Goal',
-          minute: toDisplayMinute(e.minute),
-          teamKey: e.teamKey,
-          isOwnGoal: e.type === 'own_goal',
-        }))
-        .sort((a, b) => (a.minute ?? 0) - (b.minute ?? 0));
+      const scorers = buildPanelScorers(match.goals ?? [], scorerName);
 
       const score: Record<string, number> = {};
       if (match.winner) score[match.winner] = match.wonTeamScore || 0;
@@ -156,45 +144,14 @@ export class MatchTimelineService {
     );
   });
 
-  eventsResource = rxResource({
-    params: () => ({
-      groupId: this.groupId(),
-      matchIds: this.matchesForSelectedDate().map((m) => m.id!),
-    }),
-    stream: ({ params }) => {
-      if (!params.groupId || !params.matchIds.length) return of({});
+  isLoading = computed(() => this.matchesResource.isLoading() && !this.matchesResource.hasValue());
 
-      const observables = params.matchIds.map((id: string) =>
-        this.matchEventsApi.getEvents(params.groupId!, id).pipe(
-          take(1),
-          map((events) => ({ id, events }))
-        )
-      );
-
-      return forkJoin(observables).pipe(
-        map((results) => {
-          const eventsMap: Record<string, MatchEventRecord[]> = {};
-          results.forEach((res) => {
-            eventsMap[res.id] = res.events;
-          });
-          return eventsMap;
-        })
-      );
-    },
-  });
-
-
-  isLoading = computed(() =>
-    (this.matchesResource.isLoading() && !this.matchesResource.hasValue()) || this.eventsResource.isLoading()
-  );
-
-  hasError = computed(() => !!this.matchesResource.error() || !!this.eventsResource.error());
+  hasError = computed(() => !!this.matchesResource.error());
 
   hasNoMatches = computed(() => this.matchPanelsData().length === 0);
 
   reload(): void {
     this.matchesResource.reload();
-    this.eventsResource.reload();
   }
 
   matchUrl(matchId: string): string {

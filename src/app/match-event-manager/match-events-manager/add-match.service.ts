@@ -3,7 +3,7 @@ import { PopupsService } from 'ui';
 import { PlayersService } from '../../players/players.service';
 import { MatchEventsApiService } from '../services/match-events-api.service';
 import { MatchEventsManagerService } from '../services/match-events-manager.service';
-import { MatchEventRecord, MatchRecord } from '../models/match-event.model';
+import { MatchGoal, MatchRecord } from '../models/match-event.model';
 import { createMutation } from '../../shared/optimistic/run-optimistic';
 import { formatTeamLabel } from '../../utils/team-label.util';
 import { buildAddedMatch, DaySettings, daySettings } from './utils/added-match.util';
@@ -41,10 +41,10 @@ export class AddMatchService {
     formatTeamLabel(teamKey, this.day()?.teamAliasSnapshot[teamKey] ?? this.playersService.teamAliases()[teamKey]);
 
   private readonly createMatch = createMutation({
-    run: (groupId: string, match: Omit<MatchRecord, 'id'>, events: Omit<MatchEventRecord, 'id'>[], _onAdded: (matchId: string) => void) =>
-      this.matchEventsApi.createFinishedMatch(groupId, match, events),
+    run: (groupId: string, match: Omit<MatchRecord, 'id'>, _onAdded: (matchId: string) => void) =>
+      this.matchEventsApi.createFinishedMatch(groupId, match),
     // No success popup: the page shows the new match, which is the feedback.
-    onSuccess: (matchId, _groupId, _match, _events, onAdded) => onAdded(matchId),
+    onSuccess: (matchId, _groupId, _match, onAdded) => onAdded(matchId),
     onError: () => this.popupsService.addErrorPopOut('Could not add the game, so nothing was saved.'),
   });
 
@@ -70,14 +70,13 @@ export class AddMatchService {
     this.teamSlots.set(['', '']);
   }
 
-  save(mode: 'single' | 'league', gameStatus: 'decided' | 'draw', goalEvents: MatchEventRecord[], lineupFor: (teamKey: string) => string[], onAdded: (matchId: string) => void): void {
+  save(mode: 'single' | 'league', gameStatus: 'decided' | 'draw', goals: MatchGoal[], lineupFor: (teamKey: string) => string[], onAdded: (matchId: string) => void): void {
     const groupId = this.playersService.selectedGroup()?.id;
     const day = this.day();
     if (!groupId || !day || !this.hasBothTeams() || this.saving()) return;
     const teamKeys = this.teamKeys();
     const lineups = Object.fromEntries(teamKeys.map(teamKey => [teamKey, lineupFor(teamKey)]));
-    const match = buildAddedMatch(day, mode, gameStatus, teamKeys, goalEvents, lineups, this.matchEvents.getActorId());
-    const events = goalEvents.map(({ id, ...event }) => event);
-    void this.createMatch.run(groupId, match, events, onAdded);
+    const match = buildAddedMatch(day, mode, gameStatus, teamKeys, goals, lineups, this.matchEvents.getActorId());
+    void this.createMatch.run(groupId, match, onAdded);
   }
 }

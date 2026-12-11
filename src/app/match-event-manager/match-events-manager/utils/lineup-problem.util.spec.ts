@@ -1,11 +1,11 @@
-import { MatchEventRecord } from '../../models/match-event.model';
+import { MatchGoal } from '../../models/match-event.model';
 import { findLineupProblem } from './lineup-problem.util';
 
 const labelOf = (teamKey: string) => teamKey;
 const nameOf = (playerId: string) => playerId;
 
-function goal(playerId: string, teamKey: string, type: 'player_goal' | 'own_goal' = 'player_goal'): MatchEventRecord {
-  return { type, playerId, playerNameSnapshot: playerId, teamKey, source: 'manual', createdBy: 'test' };
+function goal(playerId: string, teamKey: string, type: 'player_goal' | 'own_goal' = 'player_goal'): MatchGoal {
+  return { type, playerId, teamKey };
 }
 
 describe('findLineupProblem', () => {

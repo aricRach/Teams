@@ -1,5 +1,9 @@
 # Plan: goals live only on the match (remove the events collection)
 
+**Status: built on branch match-goals-snapshot (2026-12-10), untested in the live app.** How it works now is in
+`Match-Goals-Snapshot.md`. One change from the plan below: ending a game doesn't read the match at all, it saves
+the result from the score the game page already shows (it listens to the live match), so there's no read to fail.
+
 ## Why
 
 Since the match goals snapshot (`Match-Goals-Snapshot.md`), every finished match has `goals: MatchGoal[]`, and the
@@ -66,6 +70,10 @@ the goals were recorded. `MatchEventRecord`, `MatchEventType` and `goalsAsEvents
 - `MatchDetailsApiService.getEvents` goes away.
 
 ## Existing data
+
+**Changed 2026-12-11:** the migration script now also deletes every event, skips matches with no events (so it's safe
+to re-run) and runs right after the deploy. The bullets below are the original plan; `Match-Goals-Snapshot.md` has the
+current steps.
 
 - **Run the migration (`firebase scripts/add goals to matches.txt`) one last time before deploying this**, so every
   match's `goals` matches its events.

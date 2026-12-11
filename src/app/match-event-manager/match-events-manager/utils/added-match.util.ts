@@ -1,7 +1,7 @@
-import { MatchEventRecord, MatchRecord } from '../../models/match-event.model';
+import { MatchGoal, MatchRecord } from '../../models/match-event.model';
 import { MatchLineups } from './match-lineup.util';
 import { goalsFor } from './goal-result.util';
-import { buildMatchGoals } from '../../utils/match-goals.util';
+import { sortGoalsByTime } from '../../utils/goal-time.util';
 
 // What a game added to a day takes from that day's matches (newest first).
 export interface DaySettings {
@@ -33,7 +33,7 @@ export function buildAddedMatch(
   mode: 'single' | 'league',
   gameStatus: 'decided' | 'draw',
   [winner, loser]: string[],
-  goalEvents: MatchEventRecord[],
+  goals: MatchGoal[],
   lineups: MatchLineups,
   createdBy: string
 ): Omit<MatchRecord, 'id'> {
@@ -42,12 +42,12 @@ export function buildAddedMatch(
     gameStatus,
     winner,
     loser,
-    wonTeamScore: goalsFor(winner, goalEvents),
-    loseTeamScore: goalsFor(loser, goalEvents),
+    wonTeamScore: goalsFor(winner, goals),
+    loseTeamScore: goalsFor(loser, goals),
     winnerPlayerIds: lineups[winner] ?? [],
     loserPlayerIds: lineups[loser] ?? [],
     teamKeys: [winner, loser],
-    goals: buildMatchGoals(goalEvents),
+    goals: sortGoalsByTime(goals),
     mode,
     teamAliasSnapshot: day.teamAliasSnapshot,
     createdBy,

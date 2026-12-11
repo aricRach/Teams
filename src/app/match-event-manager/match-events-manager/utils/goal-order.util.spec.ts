@@ -1,8 +1,8 @@
-import { MatchEventRecord } from '../../models/match-event.model';
+import { MatchGoal } from '../../models/match-event.model';
 import { timerMsAfterSameTimeGoals } from './goal-order.util';
 
-function goalAt(timerMs: number): MatchEventRecord {
-  return { type: 'player_goal', source: 'manual', createdBy: 'test', payload: { timerMs } };
+function goalAt(timerMs: number): MatchGoal {
+  return { type: 'player_goal', timerMs };
 }
 
 describe('timerMsAfterSameTimeGoals', () => {

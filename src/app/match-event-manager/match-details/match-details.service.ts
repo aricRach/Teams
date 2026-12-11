@@ -45,12 +45,11 @@ export class MatchDetailsService {
       return groupId && matchId ? {groupId, matchId} : undefined;
     },
     loader: async ({params}) => {
-      const [match, events, inactivePlayers] = await Promise.all([
+      const [match, inactivePlayers] = await Promise.all([
         this.matchDetailsApi.getMatch(params.groupId, params.matchId),
-        this.matchDetailsApi.getEvents(params.groupId, params.matchId),
         this.matchDetailsApi.getInactivePlayers(params.groupId),
       ]);
-      return {match, events, inactivePlayers};
+      return {match, inactivePlayers};
     },
   });
 
@@ -147,7 +146,7 @@ export class MatchDetailsService {
     const match = this.match();
     if (!match) return [];
     const teamKeys = this.teamKeys();
-    const lineups = buildMatchLineups(match, teamKeys, this.details()?.events ?? [], this.playersById());
+    const lineups = buildMatchLineups(match, teamKeys, this.playersById());
     return teamKeys.map((teamKey, index) => {
       const rows = splitIntoPitchRows(lineups[teamKey] ?? []);
       return {
@@ -161,7 +160,10 @@ export class MatchDetailsService {
   showPitch = computed(() => this.pitchHalves().some(half => half.rows.length > 0));
   showNoLineup = computed(() => !!this.match() && !this.showPitch());
 
-  goalColumns = computed(() => buildGoalColumns(this.details()?.events ?? [], this.teamKeys()));
+  private scorerName = (playerId: string | undefined): string =>
+    (playerId && this.playersById().get(playerId)?.name) || 'Goal';
+
+  goalColumns = computed(() => buildGoalColumns(this.match()?.goals ?? [], this.teamKeys(), this.scorerName));
   hasGoals = computed(() => this.goalColumns().some(column => column.length > 0));
 
   timelineUrl = computed(() => this.playersService.groupUrl('matches', 'timeline'));

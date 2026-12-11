@@ -1,15 +1,11 @@
 import {computed, inject, Injectable} from '@angular/core';
 import {MatchEventsApiService} from './match-events-api.service';
 import {PlayersService} from '../../players/players.service';
-import {MatchEventRecord, MatchRecord} from '../models/match-event.model';
+import {MatchRecord} from '../models/match-event.model';
 import {rxResource} from '@angular/core/rxjs-interop';
 import {of} from 'rxjs';
-import {goalsAsEvents} from '../utils/match-goals.util';
 
-/**
- * Every completed match with its goals, for the statistics. The goals are saved on the match itself,
- * so this needs only the matches query, not each match's events.
- */
+/** Every completed match with its goals (saved on the match), for the statistics. */
 @Injectable({providedIn: 'root'})
 export class AllMatchDataService {
   private playersService = inject(PlayersService);
@@ -25,7 +21,7 @@ export class AllMatchDataService {
     }
   });
 
-  relevantMatches = computed<MatchRecord[]>(() =>
+  completedMatches = computed<MatchRecord[]>(() =>
     ((this.matchesResource.value() as MatchRecord[]) || []).filter(m => m.status === 'completed')
   );
 
@@ -36,8 +32,4 @@ export class AllMatchDataService {
   reload(): void {
     this.matchesResource.reload();
   }
-
-  matchesWithEvents = computed<{match: MatchRecord; events: MatchEventRecord[]}[]>(() =>
-    this.relevantMatches().map(match => ({match, events: goalsAsEvents(match.goals ?? [])}))
-  );
 }

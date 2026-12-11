@@ -1,8 +1,8 @@
-import { MatchEventRecord } from '../../models/match-event.model';
+import { MatchGoal } from '../../models/match-event.model';
 import { goalsMatchResult, scoreText } from './goal-result.util';
 
-function goal(teamKey: string): MatchEventRecord {
-  return { type: 'player_goal', teamKey, source: 'manual', createdBy: 'test' };
+function goal(teamKey: string): MatchGoal {
+  return { type: 'player_goal', teamKey };
 }
 
 describe('goalsMatchResult', () => {

@@ -146,8 +146,8 @@
 
     @if (!isTallyConsistent()) {
     <div class="warning-box">
-      ⚠️ Warning: The goal tally ({{goalEvents().length}} goals) does not match the selected result.
-      Please add or remove goal events to align with the winner/draw status.
+      ⚠️ Warning: The goal tally ({{goals().length}} goals) does not match the selected result.
+      Please add or remove goals to align with the winner/draw status.
     </div>
     }
   </div>
@@ -159,8 +159,8 @@
 
   @if (addMatchService.isAdding() && !isTallyConsistent()) {
   <div class="warning-box">
-    ⚠️ Warning: The goal tally ({{goalEvents().length}} goals) does not match the selected result.
-    Please add or remove goal events to align with the winner/draw status.
+    ⚠️ Warning: The goal tally ({{goals().length}} goals) does not match the selected result.
+    Please add or remove goals to align with the winner/draw status.
   </div>
   }
 
@@ -218,7 +218,7 @@
       }
     </div>
 
-    <button type="button" class="action-btn active-btn" [disabled]="eventForm().invalid()" (click)="addForgottenGoalEvent()">Add</button>
+    <button type="button" class="action-btn active-btn" [disabled]="eventForm().invalid()" (click)="addForgottenGoal()">Add</button>
   </div>
 
   <div class="add-row add-forgotten">
@@ -242,19 +242,19 @@
       }
     </div>
 
-    <button type="button" class="action-btn active-btn" [disabled]="ownGoalForm().invalid()" (click)="addForgottenOwnGoalEvent()">Add OG</button>
+    <button type="button" class="action-btn active-btn" [disabled]="ownGoalForm().invalid()" (click)="addForgottenOwnGoal()">Add OG</button>
   </div>
   }
 
-  @if (showEventsList()) {
+  @if (showGoalsList()) {
   <div class="events-list">
-    @if(goalEvents().length === 0) {
-    <div class="empty">No goal events for this match yet.</div>
+    @if(goals().length === 0) {
+    <div class="empty">No goals for this match yet.</div>
     }
 
-    @for (event of goalEvents(); track event) {
+    @for (goal of goals(); track goal) {
     <div class="event-row">
-      @if(editingEvent() === event) {
+      @if(editingGoal() === goal) {
       <div class="scorer-edit">
         <select [formField]="eventForm.playerId">
           <option value="" disabled selected>Player</option>
@@ -270,21 +270,21 @@
         <span class="error-msg">Minute (e.g. 12) or MM:SS (e.g. 12:45)</span>
         }
       </div>
-      <button type="button" class="submit-btn active-btn" [disabled]="eventForm().invalid()" (click)="saveEdit(event)">Save</button>
+      <button type="button" class="submit-btn active-btn" [disabled]="eventForm().invalid()" (click)="saveEdit(goal)">Save</button>
       <button type="button" class="active-btn" (click)="cancelEdit()">Cancel</button>
       } @else {
-      <span class="scorer">{{ event.playerNameSnapshot || 'Unknown scorer' }}
-        @if (event.type === 'own_goal') {
-        <span class="og-tag">(OG &rarr; {{ teamLabelOf(event.teamKey) }})</span>
+      <span class="scorer">{{ scorerName(goal) }}
+        @if (goal.type === 'own_goal') {
+        <span class="og-tag">(OG &rarr; {{ teamLabelOf(goal.teamKey) }})</span>
         } @else {
-        ({{ teamLabelOf(event.teamKey) }})
+        ({{ teamLabelOf(goal.teamKey) }})
         }
       </span>
-      <span class="minute timer">{{ formatEventTime(event) }}</span>
+      <span class="minute timer">{{ formatGoalTime(goal) }}</span>
 
       @if (isEditingMatch() && localMatch()?.status !== 'abandoned') {
-      <button type="button" class="active-btn" (click)="startEdit(event)">Edit</button>
-      <button type="button" class="alert-btn active-btn" (click)="removeEvent(event)">Remove</button>
+      <button type="button" class="active-btn" (click)="startEdit(goal)">Edit</button>
+      <button type="button" class="alert-btn active-btn" (click)="removeGoal(goal)">Remove</button>
       }
       }
     </div>
@@ -302,7 +302,7 @@
     </ng-container>
   } @else if (isEditingMatch()) {
     <ng-container ngProjectAs="[form-actions]">
-      <button type="button" class="submit-btn active-btn draft-action" [disabled]="!isTallyConsistent() || draftMatchModel().status === 'live' || !!matchLineupService.problem() || !!editingEvent()"
+      <button type="button" class="submit-btn active-btn draft-action" [disabled]="!isTallyConsistent() || draftMatchModel().status === 'live' || !!matchLineupService.problem() || !!editingGoal()"
         (click)="saveEditingMatch()">Save All Changes</button>
       <button type="button" class="active-btn draft-action" (click)="cancelEditingMatch()">Back</button>
     </ng-container>
