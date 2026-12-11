@@ -41,11 +41,10 @@ function scorersInWrongLineup(lineups: MatchLineups, goals: MatchGoal[], playerN
   const lineupSets = new Map(Object.entries(lineups).map(([teamKey, playerIds]) => [teamKey, new Set(playerIds)]));
   const names = new Set<string>();
   for (const goal of goals) {
-    if (!goal.playerId || !goal.teamKey) continue;
     const scoringTeam = lineupSets.get(goal.teamKey);
     if (!scoringTeam) continue; // a goal for a team not in this match: the goal tally check reports it
     const isInRightLineup = goal.type === 'own_goal'
-      ? [...lineupSets].some(([teamKey, players]) => teamKey !== goal.teamKey && players.has(goal.playerId!))
+      ? [...lineupSets].some(([teamKey, players]) => teamKey !== goal.teamKey && players.has(goal.playerId))
       : scoringTeam.has(goal.playerId);
     if (!isInRightLineup) names.add(playerNameOf(goal.playerId));
   }

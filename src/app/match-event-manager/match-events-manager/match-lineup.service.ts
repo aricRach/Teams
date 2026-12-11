@@ -1,5 +1,6 @@
-import { computed, inject, Injectable, Signal, signal } from '@angular/core';
+import { computed, inject, Injectable, resource, Signal, signal } from '@angular/core';
 import { PlayersService } from '../../players/players.service';
+import { MatchDetailsApiService } from '../match-details/match-details-api.service';
 import { MatchGoal, MatchRecord } from '../models/match-event.model';
 import { Player } from '../../players/models/player.model';
 import { formatTeamLabel } from '../../utils/team-label.util';
@@ -19,6 +20,7 @@ export interface LineupMatch {
 @Injectable()
 export class MatchLineupService {
   private playersService = inject(PlayersService);
+  private matchDetailsApi = inject(MatchDetailsApiService);
 
   // Set once by the page with connect().
   private readonly editedMatch = signal<Signal<LineupMatch>>(signal({ teamKeys: [], goals: [], isCompleted: false }));
@@ -29,7 +31,18 @@ export class MatchLineupService {
   private readonly matchPlayerIds = signal<Set<string>>(new Set());
   private readonly teamAliasSnapshot = signal<Record<string, string>>({});
 
-  // Active and inactive players (the page's route loads the inactive ones), once each.
+  // Old matches can name players who were made inactive since. They come from the group's cached list; when no page
+  // has loaded it yet, it's loaded here in the background (the page doesn't wait): until then they show as "Unknown player".
+  private readonly inactivePlayersLoad = resource({
+    params: () => this.playersService.getInactivePlayers() ? undefined : this.playersService.selectedGroup()?.id as string | undefined,
+    loader: async ({ params: groupId }) => {
+      const inactivePlayers = await this.matchDetailsApi.getInactivePlayers(groupId);
+      // The load can't be cancelled: after a group switch the list belongs to the old group, so it isn't cached.
+      if (this.playersService.selectedGroup()?.id === groupId) this.playersService.setInactivePlayers(inactivePlayers);
+    },
+  });
+
+  // Active and inactive players, once each.
   private readonly allPlayers = computed(() => {
     const playersById = new Map<string, Player>();
     for (const player of this.playersService.getInactivePlayers() ?? []) playersById.set(player.id, player);
@@ -45,8 +58,8 @@ export class MatchLineupService {
   );
 
   // Players are never deleted (only made inactive), so every scorer has a name.
-  readonly playerNameOf = (playerId: string | undefined): string =>
-    (playerId && this.playerNames().get(playerId)) || 'Unknown player';
+  readonly playerNameOf = (playerId: string): string =>
+    this.playerNames().get(playerId) ?? 'Unknown player';
 
   // The name the team had when the match was played, like the match picker shows.
   private readonly teamLabelOf = (teamKey: string): string =>
@@ -78,7 +91,7 @@ export class MatchLineupService {
   }
 
   start(match: MatchRecord): void {
-    this.startWith(savedLineups(match), match.goals ?? [], match.teamAliasSnapshot ?? {});
+    this.startWith(savedLineups(match), match.goals, match.teamAliasSnapshot ?? {});
   }
 
   // A game added to a day starts from the lineups its teams played with that day.
@@ -90,7 +103,7 @@ export class MatchLineupService {
     this.lineups.set(lineups);
     this.matchPlayerIds.set(new Set([
       ...Object.values(lineups).flat(),
-      ...goals.filter(goal => goal.playerId).map(goal => goal.playerId!)
+      ...goals.map(goal => goal.playerId)
     ]));
     this.teamAliasSnapshot.set(teamAliasSnapshot);
     this.isEditing.set(true);

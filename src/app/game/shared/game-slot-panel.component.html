@@ -37,12 +37,12 @@
   <div class="scorers">
     <ul class="scorers-col home">
       @for (s of scorersFor(teamKeys()[0]); track $index) {
-      <li>{{ s.name }}@if (s.isOwnGoal) {<span class="og-tag"> (OG)</span>}<span class="minute">{{ s.minute != null ? " " + s.minute + "'" : '' }}</span></li>
+      <li>{{ s.name }}@if (s.isOwnGoal) {<span class="og-tag"> (OG)</span>}<span class="minute"> {{ s.minute }}'</span></li>
       }
     </ul>
     <ul class="scorers-col away">
       @for (s of scorersFor(teamKeys()[1]); track $index) {
-      <li><span class="minute">{{ s.minute != null ? s.minute + "' " : '' }}</span>{{ s.name }}@if (s.isOwnGoal) {<span class="og-tag"> (OG)</span>}</li>
+      <li><span class="minute">{{ s.minute }}' </span>{{ s.name }}@if (s.isOwnGoal) {<span class="og-tag"> (OG)</span>}</li>
       }
     </ul>
   </div>

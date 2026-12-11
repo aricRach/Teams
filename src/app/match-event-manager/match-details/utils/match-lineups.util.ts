@@ -23,8 +23,7 @@ export function buildMatchLineups(
 ): Record<string, LineupPlayer[]> {
   const goals = new Map<string, number>();
   const ownGoals = new Map<string, number>();
-  for (const goal of match.goals ?? []) {
-    if (!goal.playerId) continue;
+  for (const goal of match.goals) {
     const counts = goal.type === 'own_goal' ? ownGoals : goals;
     counts.set(goal.playerId, (counts.get(goal.playerId) ?? 0) + 1);
   }

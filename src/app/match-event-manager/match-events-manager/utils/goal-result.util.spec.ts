@@ -2,7 +2,7 @@ import { MatchGoal } from '../../models/match-event.model';
 import { goalsMatchResult, scoreText } from './goal-result.util';
 
 function goal(teamKey: string): MatchGoal {
-  return { type: 'player_goal', teamKey };
+  return { type: 'player_goal', playerId: 'p1', teamKey, timerMs: 0 };
 }
 
 describe('goalsMatchResult', () => {

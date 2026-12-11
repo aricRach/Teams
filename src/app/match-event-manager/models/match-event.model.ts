@@ -24,7 +24,7 @@ export interface MatchRecord {
   // 'day' when the match was voided by "Void the whole day", so Restore day brings back only those matches.
   voidedBy?: 'day' | null;
   // The match's goals: the only place goals are stored. Added while the game is live, edited on Match Events.
-  goals?: MatchGoal[];
+  goals: MatchGoal[];
 }
 
 /**
@@ -33,9 +33,10 @@ export interface MatchRecord {
  */
 export interface MatchGoal {
   type: 'player_goal' | 'own_goal';
-  playerId?: string;
-  teamKey?: string;
-  minute?: number | null;
-  // Time on the match timer, in ms. Goals are ordered by it.
-  timerMs?: number;
+  playerId: string;
+  teamKey: string;
+  // Time on the match timer, in ms. Goals are ordered by it, and the minute shown is worked out from it.
+  timerMs: number;
+  // When a live goal was entered (Date.now()). Keeps two otherwise equal goals apart, which arrayUnion would merge.
+  recordedAt?: number;
 }

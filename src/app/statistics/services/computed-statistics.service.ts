@@ -35,17 +35,16 @@ export class ComputedStatisticsService {
         : null;
       if (!dateKey) continue;
 
-      const goals = match.goals ?? [];
-      const playerGoals = goals.filter(goal => goal.type === 'player_goal');
-      const ownGoals = goals.filter(goal => goal.type === 'own_goal');
+      const playerGoals = match.goals.filter(goal => goal.type === 'player_goal');
+      const ownGoals = match.goals.filter(goal => goal.type === 'own_goal');
 
       for (const goal of playerGoals) {
-        if (goal.playerId) this.getOrInitStats(result, goal.playerId, dateKey).goals++;
+        this.getOrInitStats(result, goal.playerId, dateKey).goals++;
       }
 
       // own_goal.playerId is the conceding player who scored into their own net.
       for (const ownGoal of ownGoals) {
-        if (ownGoal.playerId) this.getOrInitStats(result, ownGoal.playerId, dateKey).ownGoals++;
+        this.getOrInitStats(result, ownGoal.playerId, dateKey).ownGoals++;
       }
 
       if (match.status === 'completed') {
@@ -65,10 +64,8 @@ export class ComputedStatisticsService {
       }
 
       for (const goal of playerGoals) {
-        if (goal.playerId) {
-          const stats = this.getOrInitStats(result, goal.playerId, dateKey);
-          if (stats.games === 0) stats.games++;
-        }
+        const stats = this.getOrInitStats(result, goal.playerId, dateKey);
+        if (stats.games === 0) stats.games++;
       }
     }
 

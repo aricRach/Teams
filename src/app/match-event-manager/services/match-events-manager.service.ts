@@ -3,15 +3,13 @@ import { Auth } from '@angular/fire/auth';
 import { MatchEventsApiService } from './match-events-api.service';
 import { PlayersService } from '../../players/players.service';
 import { AuditTrailService } from '../../audit-trail/services/audit-trail.service';
-import { formatDateToString } from '../../utils/date-utils';
 import { PopupsService } from 'ui';
-import { elapsedMsToGameMinute } from '../utils/timer-display';
 import { MatchGoal, MatchRecord } from '../models/match-event.model';
 import { sortGoalsByTime } from '../utils/goal-time.util';
 import { Player } from '../../players/models/player.model';
 
 export interface GameDetails {
-  gameStatus: GameStatus | null;
+  gameStatus: GameStatus;
   winner: string;
   loser: string;
   wonTeamScore: number;
@@ -132,7 +130,8 @@ export class MatchEventsManagerService {
         teamAliasSnapshot: { ...this.playersService.teamAliases() },
         mode,
         slot,
-        teamKeys
+        teamKeys,
+        goals: []
       };
       if (mode === 'league' && options.sessionId) matchDoc.sessionId = options.sessionId;
 
@@ -198,8 +197,8 @@ export class MatchEventsManagerService {
     try {
       await this.matchEventsApiService.addGoal(groupId, matchId, {
         ...goal,
-        minute: elapsedMsToGameMinute(elapsedMs),
-        timerMs: elapsedMs
+        timerMs: elapsedMs,
+        recordedAt: Date.now()
       });
     } catch (e) {
       console.error('Failed to save goal:', e);
@@ -207,29 +206,23 @@ export class MatchEventsManagerService {
     }
   }
 
-  /** Saves the result of the live match on `slot`. Its goals are already on the match. */
-  async endGameAndPersist(gameDetails: GameDetails, slot = SINGLE_SLOT): Promise<void> {
-    const selectedGroup = this.playersService.selectedGroup();
-    if (!selectedGroup?.id || !gameDetails.gameStatus) {
-      return Promise.reject();
-    }
-
-    if (!this.getActorId()) {
-      this.popupsService.addErrorPopOut('Sign in to save the match.');
-      return Promise.reject();
-    }
-
-    const matchId = this.liveMatchIdFor(slot);
-    if (!matchId) {
-      console.warn(`endGameAndPersist called for slot ${slot} with no live match - ignoring.`);
-      return;
-    }
+  /**
+   * Saves the result of the live match on `slot`. Its goals are already on the match.
+   * Returns false when the game's group is no longer the selected one (switched while End was saving),
+   * so the caller skips its follow-ups, which act on the selected group.
+   */
+  async endGameAndPersist(gameDetails: GameDetails, slot = SINGLE_SLOT): Promise<boolean> {
+    // Tracking can stop while End is in flight (Reset, a second End or a group switch): nothing is left to end then.
+    // The match's own group is used, since the selected group may already be another one.
+    const liveMatch = this.liveMatches()[slot];
+    if (!liveMatch) return false;
+    const { id: matchId, groupId } = liveMatch;
 
     const teams = this.playersService.getTeams();
     const winnerPlayerIds = (teams[gameDetails.winner]?.players || []).map((player: Player) => player.id);
     const loserPlayerIds = (teams[gameDetails.loser]?.players || []).map((player: Player) => player.id);
 
-    await this.matchEventsApiService.updateMatch(selectedGroup.id, matchId, {
+    await this.matchEventsApiService.updateMatch(groupId, matchId, {
       status: 'completed',
       winner: gameDetails.winner,
       loser: gameDetails.loser,
@@ -242,11 +235,21 @@ export class MatchEventsManagerService {
     });
     this.setLiveMatch(slot, null);
 
-    if (gameDetails.gameStatus === 'decided') {
-      this.auditTrailService.addAuditTrail(`winner: ${gameDetails.winner} - loser: ${gameDetails.loser}`);
-    } else {
-      this.auditTrailService.addAuditTrail(`draw: ${gameDetails.winner} - ${gameDetails.loser}`);
+    // The audit trail is kept per selected group, so it would land in the wrong group's trail.
+    if (this.playersService.selectedGroup()?.id !== groupId) return false;
+
+    // The match is saved by now. The audit trail goes to localStorage, which can throw (full or blocked),
+    // and that must not make the caller report the game as still live.
+    try {
+      if (gameDetails.gameStatus === 'decided') {
+        this.auditTrailService.addAuditTrail(`winner: ${gameDetails.winner} - loser: ${gameDetails.loser}`);
+      } else {
+        this.auditTrailService.addAuditTrail(`draw: ${gameDetails.winner} - ${gameDetails.loser}`);
+      }
+    } catch (e) {
+      console.error(`Failed to add the audit trail for match ${matchId}:`, e);
     }
+    return true;
   }
 
   /** Saves a match edited on Match Events, with its goals in match order. */

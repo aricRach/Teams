@@ -2,7 +2,7 @@ import { MatchRecord } from '../../models/match-event.model';
 import { buildMatchDayOptions, matchesOnDay } from './match-day-options.util';
 
 function match(id: string, date?: Date): MatchRecord {
-  return { id, status: 'completed', createdBy: 'test', createdAt: date ? { seconds: date.getTime() / 1000 } : undefined };
+  return { id, status: 'completed', createdBy: 'test', createdAt: date ? { seconds: date.getTime() / 1000 } : undefined, goals: [] };
 }
 
 describe('match day options', () => {

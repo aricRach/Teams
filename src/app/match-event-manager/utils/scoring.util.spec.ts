@@ -2,7 +2,7 @@ import { MatchGoal } from '../models/match-event.model';
 import { computeGoalTally } from './scoring.util';
 
 function goal(partial: Partial<MatchGoal>): MatchGoal {
-  return { type: 'player_goal', ...partial };
+  return { type: 'player_goal', playerId: 'p1', teamKey: 'teamA', timerMs: 0, ...partial };
 }
 
 describe('computeGoalTally', () => {

@@ -75,9 +75,11 @@ export class GameService {
    * Saves the result of the live match on `slot`, from the score the game page shows (its goals are already on the
    * match). `run` returns false when the save failed: the match stays live so End can be pressed again.
    */
-  readonly endGame = createMutation<[teams: {team1: string; team2: string}, slot: number, score: Record<string, number>], void>({
+  readonly endGame = createMutation<[teams: {team1: string; team2: string}, slot: number, score: Record<string, number>], boolean>({
     run: (teams, slot, score) => this.matchEventsService.endGameAndPersist(gameDetailsFromScore(teams, score), slot),
-    onSuccess: () => {
+    onSuccess: (isGameGroupSelected) => {
+      // The board and the fantasy flag below belong to the selected group, not to the game that just ended.
+      if (!isGameGroupSelected) return;
       // Moves on the game page aren't saved one by one: keep the teams that just played.
       void this.playersService.savePlayers.run(undefined, true);
       void this.clearFantasyActiveIfNoLiveMatch();

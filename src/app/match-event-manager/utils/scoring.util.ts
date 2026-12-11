@@ -5,7 +5,6 @@ export function computeGoalTally(goals: MatchGoal[], teamKeys?: string[]): Recor
   const tally: Record<string, number> = {};
   if (teamKeys) for (const teamKey of teamKeys) tally[teamKey] = 0;
   for (const goal of goals) {
-    if (!goal.teamKey) continue;
     if (teamKeys && !teamKeys.includes(goal.teamKey)) continue;
     tally[goal.teamKey] = (tally[goal.teamKey] ?? 0) + 1;
   }

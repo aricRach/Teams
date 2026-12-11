@@ -2,7 +2,7 @@ import { MatchGoal } from '../../models/match-event.model';
 import { timerMsAfterSameTimeGoals } from './goal-order.util';
 
 function goalAt(timerMs: number): MatchGoal {
-  return { type: 'player_goal', timerMs };
+  return { type: 'player_goal', playerId: 'p1', teamKey: 'A', timerMs };
 }
 
 describe('timerMsAfterSameTimeGoals', () => {

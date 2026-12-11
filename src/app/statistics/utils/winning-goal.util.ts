@@ -7,7 +7,7 @@ import { sortGoalsByTime } from '../../match-event-manager/utils/goal-time.util'
  */
 export function winningGoalPlayerId(match: MatchRecord): string | null {
   if (match.gameStatus === 'draw' || !match.winner) return null;
-  const goals = sortGoalsByTime((match.goals ?? []).filter(goal => goal.teamKey));
+  const goals = sortGoalsByTime(match.goals);
   const winnerGoals = goals.filter(goal => goal.teamKey === match.winner);
   const loserGoalCount = goals.length - winnerGoals.length;
 

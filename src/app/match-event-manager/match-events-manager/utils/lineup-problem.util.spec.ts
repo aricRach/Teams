@@ -5,7 +5,7 @@ const labelOf = (teamKey: string) => teamKey;
 const nameOf = (playerId: string) => playerId;
 
 function goal(playerId: string, teamKey: string, type: 'player_goal' | 'own_goal' = 'player_goal'): MatchGoal {
-  return { type, playerId, teamKey };
+  return { type, playerId, teamKey, timerMs: 0 };
 }
 
 describe('findLineupProblem', () => {

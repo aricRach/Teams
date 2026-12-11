@@ -130,8 +130,6 @@ export const routes: Routes = [
             path: 'manage-events',
             loadComponent: () => import('./match-event-manager/match-events-manager/match-events-manager.component').then(m => m.MatchEventsManagerComponent),
             canActivate: [groupAdminGuard],
-            // Goals and lineups can name players who were deactivated since.
-            resolve: { inactivePlayers: inactivePlayersResolver },
             data: { breadcrumb: 'Manage Events' },
           },
         ]

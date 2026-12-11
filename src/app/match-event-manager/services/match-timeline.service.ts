@@ -58,13 +58,13 @@ export class MatchTimelineService {
 
     const resolveNames = (ids?: string[]): string[] =>
       (ids || []).map((id) => nameMap.get(id) ?? id);
-    const scorerName = (playerId: string | undefined): string =>
-      (playerId && nameMap.get(playerId)) || 'Goal';
+    const scorerName = (playerId: string): string =>
+      nameMap.get(playerId) ?? 'Goal';
 
     return matches.map((match: MatchRecord, index: number): MatchPanelData => {
       const teamKeys = [match.winner, match.loser].filter((k): k is string => !!k);
 
-      const scorers = buildPanelScorers(match.goals ?? [], scorerName);
+      const scorers = buildPanelScorers(match.goals, scorerName);
 
       const score: Record<string, number> = {};
       if (match.winner) score[match.winner] = match.wonTeamScore || 0;

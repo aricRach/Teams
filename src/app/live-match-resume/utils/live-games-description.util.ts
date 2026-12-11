@@ -10,7 +10,7 @@ import { startedAtMs } from './resumable-matches.util';
 export function describeLiveGames(liveMatches: MatchRecord[], aliases: Record<string, string>, currentUser: string): string {
   return liveMatches.map(match => {
     const [homeTeam, awayTeam] = match.teamKeys ?? [];
-    const score = computeGoalTally(match.goals ?? [], match.teamKeys);
+    const score = computeGoalTally(match.goals, match.teamKeys);
     const startTime = new Date(startedAtMs(match)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const line = `${teamDisplayName(homeTeam, aliases[homeTeam])} vs ${teamDisplayName(awayTeam, aliases[awayTeam])}`
       + ` · ${score[homeTeam]}–${score[awayTeam]} · started ${startTime} by ${match.createdBy}`;

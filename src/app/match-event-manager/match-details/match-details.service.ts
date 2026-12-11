@@ -154,8 +154,8 @@ export class MatchDetailsService {
   showPitch = computed(() => this.pitchHalves().some(half => half.rows.length > 0));
   showNoLineup = computed(() => !!this.match() && !this.showPitch());
 
-  private scorerName = (playerId: string | undefined): string =>
-    (playerId && this.playersById().get(playerId)?.name) || 'Goal';
+  private scorerName = (playerId: string): string =>
+    this.playersById().get(playerId)?.name ?? 'Goal';
 
   goalColumns = computed(() => buildGoalColumns(this.match()?.goals ?? [], this.teamKeys(), this.scorerName));
   hasGoals = computed(() => this.goalColumns().some(column => column.length > 0));

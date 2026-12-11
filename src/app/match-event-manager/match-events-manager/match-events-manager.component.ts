@@ -5,7 +5,7 @@ import { MatchEventsManagerService } from '../services/match-events-manager.serv
 import { AllMatchDataService } from '../services/all-match-data.service';
 import { AutoCompleteComponent, PopupsService } from 'ui';
 import { DatePipe } from '@angular/common';
-import { elapsedMsToGameMinute, formatElapsedMsAsMmSs, GOAL_TIME_PATTERN, parseGoalTimeToMs, toDisplayMinute } from '../utils/timer-display';
+import { formatElapsedMsAsMmSs, GOAL_TIME_PATTERN, parseGoalTimeToMs } from '../utils/timer-display';
 import { MatchGoal, MatchRecord, MatchStatus } from '../models/match-event.model';
 import { sortGoalsByTime } from '../utils/goal-time.util';
 import { computeGoalTally } from '../utils/scoring.util';
@@ -52,7 +52,7 @@ export class MatchEventsManagerComponent {
   matches = this.allMatchData.matches;
 
   matchOptions = computed(() => {
-    return this.matchDayFilterService.dayMatches().map((match) => {
+    return this.matchDayFilterService.listedMatches().map((match) => {
       let label = '';
       const matchId = match.id ?? 'Unknown-ID';
       if (match.createdAt?.seconds) {
@@ -67,8 +67,6 @@ export class MatchEventsManagerComponent {
         const loser = match.loser ? this.matchTeamLabelOf(match.loser, match) : 'Unknown';
         const result = match.gameStatus === 'draw' ? 'Draw' : `${winner} Won`;
         label += ` - ${result} (${winner} ${match.wonTeamScore ?? 0} - ${match.loseTeamScore ?? 0} ${loser})`;
-      } else if (match.status === 'live') {
-        label += ` - Live`;
       } else if (match.status === 'abandoned') {
         label += ` - Abandoned`;
         if (match.winner || match.loser) {
@@ -89,7 +87,7 @@ export class MatchEventsManagerComponent {
   // The matches update live (e.g. after Void day or a save), so keep the selected match while it's still on the chosen
   // day instead of jumping back to the newest one. Choosing another day selects its newest match.
   selectedMatchId = linkedSignal<MatchRecord[], string>({
-    source: this.matchDayFilterService.dayMatches,
+    source: this.matchDayFilterService.listedMatches,
     computation: (matches, previous) =>
       previous && matches.some(match => match.id === previous.value) ? previous.value : matches[0]?.id ?? ''
   });
@@ -186,6 +184,8 @@ export class MatchEventsManagerComponent {
   // The form for an existing match's status and result. An added game has its own (teams only, the result comes from the goals).
   showEditMatchForm = computed(() => this.isEditingMatch() && !!this.localMatch() && !this.addMatchService.isAdding());
 
+  canEditMatch = computed(() => !this.isEditingMatch() && !!this.selectedMatchId());
+
   canAddGoals = computed(() => this.isEditingMatch() && !this.editingGoal() && this.localMatch()?.status !== 'abandoned'
     && (!this.addMatchService.isAdding() || this.addMatchService.hasBothTeams()));
 
@@ -221,7 +221,7 @@ export class MatchEventsManagerComponent {
     if (teams.length < 2) return true;
 
     const goals = this.goals();
-    if (goals.some(goal => goal.teamKey && !teams.includes(goal.teamKey))) return false;
+    if (goals.some(goal => !teams.includes(goal.teamKey))) return false;
     const tally = computeGoalTally(goals, teams);
 
     const scoreA = tally[teams[0]] || 0;
@@ -242,22 +242,14 @@ export class MatchEventsManagerComponent {
     this.selectedMatchId();
     const goal = this.editingGoal();
     if (goal) {
-      return { playerId: goal.playerId || '', time: this.goalTimeText(goal) };
+      return { playerId: goal.playerId, time: this.formatGoalTime(goal) };
     }
     return { playerId: '', time: '' };
   });
 
-  // A goal's time as the edit box shows it.
-  private goalTimeText(goal: MatchGoal): string {
-    return goal.timerMs != null
-      ? formatElapsedMsAsMmSs(goal.timerMs)
-      : `${String(goal.minute || 0).padStart(2, '0')}:00`;
-  }
-
-  // The minute and timer of a typed goal time, placed after the other goals at that time so entry order is kept.
-  private typedGoalTime(time: string, otherGoals: MatchGoal[]): Pick<MatchGoal, 'minute' | 'timerMs'> {
-    const timerMs = timerMsAfterSameTimeGoals(parseGoalTimeToMs(time), otherGoals);
-    return { minute: elapsedMsToGameMinute(timerMs), timerMs };
+  // The timer time of a typed goal time, placed after the other goals at that time so entry order is kept.
+  private typedGoalTime(time: string, otherGoals: MatchGoal[]): Pick<MatchGoal, 'timerMs'> {
+    return { timerMs: timerMsAfterSameTimeGoals(parseGoalTimeToMs(time), otherGoals) };
   }
 
   eventForm = form(this.eventModel, (fields) => {
@@ -325,12 +317,12 @@ export class MatchEventsManagerComponent {
     })));
   }
 
+  // A goal's time as the list and the edit box show it (MM:SS).
   formatGoalTime(goal: MatchGoal): string {
-    if (goal.timerMs != null) return formatElapsedMsAsMmSs(goal.timerMs);
-    return `${toDisplayMinute(goal.minute) ?? '-'}'`;
+    return formatElapsedMsAsMmSs(goal.timerMs);
   }
 
-  // The scorer's current name: players are never deleted, and the route loads the inactive ones.
+  // The scorer's current name: players are never deleted, and the page loads the inactive ones in the background.
   scorerName(goal: MatchGoal): string {
     return this.matchLineupService.playerNameOf(goal.playerId);
   }
@@ -346,7 +338,7 @@ export class MatchEventsManagerComponent {
   startAddingMatch() {
     if (this.isEditingMatch() || !this.matchDayFilterService.canAddGame()) return;
     const { day, lineups } = this.addMatchService.start(this.matchDayFilterService.dayMatches());
-    this.localMatch.set({ status: 'completed', mode: day.mode, createdBy: '' });
+    this.localMatch.set({ status: 'completed', mode: day.mode, createdBy: '', goals: [] });
     this.localGoals.set([]);
     this.matchLineupService.startNew(lineups, day.teamAliasSnapshot);
     this.isEditingMatch.set(true);
@@ -466,7 +458,7 @@ export class MatchEventsManagerComponent {
       playerId: player.id,
       teamKey: editedGoal.type === 'own_goal' ? editedGoal.teamKey : player.team,
       // An emptied or unchanged time box keeps the goal's time (and its place among goals at the same time).
-      ...(timeStr && timeStr !== this.goalTimeText(editedGoal)
+      ...(timeStr && timeStr !== this.formatGoalTime(editedGoal)
         ? this.typedGoalTime(timeStr, this.goals().filter(goal => goal !== editedGoal))
         : {})
     };
@@ -486,7 +478,7 @@ export class MatchEventsManagerComponent {
     const match = this.currentMatch();
     if (!match) return;
     this.localMatch.set(structuredClone(match));
-    this.localGoals.set(structuredClone(match.goals ?? []));
+    this.localGoals.set(structuredClone(match.goals));
     this.matchLineupService.start(match);
     this.isEditingMatch.set(true);
   }

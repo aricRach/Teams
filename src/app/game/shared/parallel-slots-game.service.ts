@@ -192,15 +192,17 @@ export abstract class ParallelSlotsGameService {
   }
 
   private goalsForSlot(slot: number): MatchGoal[] {
-    return this.liveMatchBySlot.get(slot)?.value()?.goals ?? [];
+    // value() throws while the resource is in an error state, so read it only when it has one.
+    const liveMatch = this.liveMatchBySlot.get(slot);
+    return liveMatch?.hasValue() ? liveMatch.value()?.goals ?? [] : [];
   }
 
   // The scorers are on the board, so their names are there.
   private readonly playerNames = computed(() =>
     new Map(this.playersService.flattenPlayers(false, true).map(player => [player.id, player.name])));
 
-  private readonly scorerName = (playerId: string | undefined): string =>
-    (playerId && this.playerNames().get(playerId)) || 'Goal';
+  private readonly scorerName = (playerId: string): string =>
+    this.playerNames().get(playerId) ?? 'Goal';
 
   score(slot: number): Record<string, number> {
     return computeGoalTally(this.goalsForSlot(slot));
@@ -316,6 +318,12 @@ export abstract class ParallelSlotsGameService {
       this.freeSlot(slot);
       this.retargetActiveSlot(slot);
       return true;
+    }
+
+    // The score comes from the match listener: until it has the match there are no goals, and End would save 0-0.
+    if (!this.liveMatchBySlot.get(slot)?.hasValue()) {
+      this.popups.addErrorPopOut('The match is still loading. Press End again in a moment.');
+      return false;
     }
 
     const ended = await this.gameService.endGame.run({ team1, team2 }, slot, this.score(slot));
