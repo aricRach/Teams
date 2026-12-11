@@ -8,7 +8,11 @@ export class MatchDayFilterService {
   // Set once by the page with connect(), since the page loads the matches.
   private readonly matches = signal<Signal<MatchRecord[]>>(signal([]));
 
-  readonly dayOptions = computed(() => buildMatchDayOptions(this.matches()()));
+  // A live match is not listed: the game device keeps adding goals to it, so it is ended or discarded only on the game page.
+  // The days and their match counts leave it out too, so a day with only a live match isn't offered.
+  private readonly finishedMatches = computed(() => this.matches()().filter(match => match.status !== 'live'));
+
+  readonly dayOptions = computed(() => buildMatchDayOptions(this.finishedMatches()));
 
   // The newest day by default. The matches update live (e.g. after a save), so the chosen day stays while it has matches.
   readonly selectedDayKey = linkedSignal<MatchDayOption[], string>({
@@ -20,7 +24,10 @@ export class MatchDayFilterService {
         : options[0]?.dayKey ?? ''
   });
 
+  // All matches of the day, live ones included: a live one blocks Add game and Void day.
   readonly dayMatches = computed(() => matchesOnDay(this.matches()(), this.selectedDayKey()));
+
+  readonly listedMatches = computed(() => matchesOnDay(this.finishedMatches(), this.selectedDayKey()));
 
   // Voided with "Void the whole day": a game added there would count while the rest of the day doesn't.
   private readonly isVoidedDay = computed(() =>

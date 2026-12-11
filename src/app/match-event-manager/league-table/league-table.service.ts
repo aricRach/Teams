@@ -11,9 +11,8 @@ export class LeagueTableService {
   private playersService = inject(PlayersService);
 
   private leagueMatches = computed<MatchRecord[]>(() =>
-    this.allMatchData.matchesWithEvents()
-      .map(x => x.match)
-      .filter(m => m.mode === 'league' && m.status === 'completed' && m.createdAt?.seconds)
+    this.allMatchData.completedMatches()
+      .filter(m => m.mode === 'league' && m.createdAt?.seconds)
   );
 
   readonly availableDates = computed<string[]>(() => {

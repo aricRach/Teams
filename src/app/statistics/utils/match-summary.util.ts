@@ -1,4 +1,4 @@
-import { MatchEventRecord, MatchRecord } from '../../match-event-manager/models/match-event.model';
+import { MatchRecord } from '../../match-event-manager/models/match-event.model';
 import { formatDateToString } from '../../utils/date-utils';
 import { winningGoalPlayerId } from './winning-goal.util';
 
@@ -14,16 +14,16 @@ export interface MatchSummary {
 }
 
 /** Completed matches, oldest first. */
-export function buildMatchSummaries(matches: { match: MatchRecord; events: MatchEventRecord[] }[]): MatchSummary[] {
+export function buildMatchSummaries(matches: MatchRecord[]): MatchSummary[] {
   return matches
-    .filter(({ match }) => match.status === 'completed' && match.createdAt?.seconds)
-    .sort((first, second) => first.match.createdAt.seconds - second.match.createdAt.seconds)
-    .map(({ match, events }) => ({
+    .filter(match => match.status === 'completed' && match.createdAt?.seconds)
+    .sort((first, second) => first.createdAt.seconds - second.createdAt.seconds)
+    .map(match => ({
       dateKey: formatDateToString(new Date(match.createdAt.seconds * 1000)),
       winners: match.winnerPlayerIds || [],
       losers: match.loserPlayerIds || [],
       isDraw: match.gameStatus === 'draw',
-      winningGoalPlayerId: winningGoalPlayerId(match, events),
+      winningGoalPlayerId: winningGoalPlayerId(match),
     }));
 }
 

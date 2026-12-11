@@ -2,7 +2,7 @@ import { MatchRecord, MatchStatus } from '../../models/match-event.model';
 import { buildMatchDay, matchDayKey } from './match-day.util';
 
 function match(id: string, status: MatchStatus, date: Date): MatchRecord {
-  return { id, status, createdBy: 'test', createdAt: { seconds: date.getTime() / 1000 } };
+  return { id, status, createdBy: 'test', createdAt: { seconds: date.getTime() / 1000 }, goals: [] };
 }
 
 describe('match day', () => {
@@ -36,7 +36,7 @@ describe('match day', () => {
   });
 
   it('has no day for a match without a date', () => {
-    expect(matchDayKey({ status: 'live', createdBy: 'test' })).toBeNull();
+    expect(matchDayKey({ status: 'live', createdBy: 'test', goals: [] })).toBeNull();
     expect(matchDayKey(null)).toBeNull();
   });
 });

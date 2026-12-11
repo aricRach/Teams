@@ -1,6 +1,8 @@
-import { computed, inject, Injectable, Signal, signal } from '@angular/core';
+import { computed, inject, Injectable, resource, Signal, signal } from '@angular/core';
 import { PlayersService } from '../../players/players.service';
-import { MatchEventRecord, MatchRecord } from '../models/match-event.model';
+import { MatchDetailsApiService } from '../match-details/match-details-api.service';
+import { MatchGoal, MatchRecord } from '../models/match-event.model';
+import { Player } from '../../players/models/player.model';
 import { formatTeamLabel } from '../../utils/team-label.util';
 import { boardLineup, MatchLineups, savedLineups } from './utils/match-lineup.util';
 import { findLineupProblem } from './utils/lineup-problem.util';
@@ -10,7 +12,7 @@ import { buildRosterPlayers, RosterPlayer } from './utils/lineup-roster.util';
 // What the lineups depend on in the match being edited. The page owns the edited match, so it passes these in.
 export interface LineupMatch {
   teamKeys: string[];
-  goalEvents: MatchEventRecord[];
+  goals: MatchGoal[];
   isCompleted: boolean;
 }
 
@@ -18,32 +20,45 @@ export interface LineupMatch {
 @Injectable()
 export class MatchLineupService {
   private playersService = inject(PlayersService);
+  private matchDetailsApi = inject(MatchDetailsApiService);
 
   // Set once by the page with connect().
-  private readonly editedMatch = signal<Signal<LineupMatch>>(signal({ teamKeys: [], goalEvents: [], isCompleted: false }));
+  private readonly editedMatch = signal<Signal<LineupMatch>>(signal({ teamKeys: [], goals: [], isCompleted: false }));
   private readonly isEditing = signal(false);
 
   private readonly lineups = signal<MatchLineups>({});
   // Taken from the match when editing starts. Match players are the saved lineups plus the goal scorers.
   private readonly matchPlayerIds = signal<Set<string>>(new Set());
-  private readonly nameSnapshots = signal<Map<string, string>>(new Map());
   private readonly teamAliasSnapshot = signal<Record<string, string>>({});
 
-  private readonly allPlayers = computed(() => this.playersService.flattenPlayers(false, true));
-
-  // Current names, falling back to the name saved on the match's goals for players no longer in the group.
-  private readonly playerNames = computed(() => {
-    const names = new Map(this.nameSnapshots());
-    for (const player of this.allPlayers()) names.set(player.id, player.name);
-    return names;
+  // Old matches can name players who were made inactive since. They come from the group's cached list; when no page
+  // has loaded it yet, it's loaded here in the background (the page doesn't wait): until then they show as "Unknown player".
+  private readonly inactivePlayersLoad = resource({
+    params: () => this.playersService.getInactivePlayers() ? undefined : this.playersService.selectedGroup()?.id as string | undefined,
+    loader: async ({ params: groupId }) => {
+      const inactivePlayers = await this.matchDetailsApi.getInactivePlayers(groupId);
+      // The load can't be cancelled: after a group switch the list belongs to the old group, so it isn't cached.
+      if (this.playersService.selectedGroup()?.id === groupId) this.playersService.setInactivePlayers(inactivePlayers);
+    },
   });
+
+  // Active and inactive players, once each.
+  private readonly allPlayers = computed(() => {
+    const playersById = new Map<string, Player>();
+    for (const player of this.playersService.getInactivePlayers() ?? []) playersById.set(player.id, player);
+    for (const player of this.playersService.flattenPlayers(false, true)) playersById.set(player.id, player);
+    return [...playersById.values()];
+  });
+
+  private readonly playerNames = computed(() => new Map(this.allPlayers().map(player => [player.id, player.name])));
 
   // Active players, plus anyone who played in or scored in this match even if they're inactive now (e.g. a cleared guest).
   private readonly addCandidates = computed(() =>
     this.allPlayers().filter(player => player.isActive || this.matchPlayerIds().has(player.id))
   );
 
-  private readonly playerNameOf = (playerId: string): string =>
+  // Players are never deleted (only made inactive), so every scorer has a name.
+  readonly playerNameOf = (playerId: string): string =>
     this.playerNames().get(playerId) ?? 'Unknown player';
 
   // The name the team had when the match was played, like the match picker shows.
@@ -68,15 +83,15 @@ export class MatchLineupService {
     this.showLineups() && this.editedMatch()().teamKeys.some(teamKey => !this.lineups()[teamKey]));
 
   readonly problem = computed(() => this.showLineups()
-    ? findLineupProblem(this.currentLineups(), this.editedMatch()().goalEvents, true, this.teamLabelOf, this.playerNameOf)
+    ? findLineupProblem(this.currentLineups(), this.editedMatch()().goals, true, this.teamLabelOf, this.playerNameOf)
     : '');
 
   connect(editedMatch: Signal<LineupMatch>): void {
     this.editedMatch.set(editedMatch);
   }
 
-  start(match: MatchRecord, events: MatchEventRecord[]): void {
-    this.startWith(savedLineups(match), events, match.teamAliasSnapshot ?? {});
+  start(match: MatchRecord): void {
+    this.startWith(savedLineups(match), match.goals, match.teamAliasSnapshot ?? {});
   }
 
   // A game added to a day starts from the lineups its teams played with that day.
@@ -84,16 +99,12 @@ export class MatchLineupService {
     this.startWith(structuredClone(lineups), [], teamAliasSnapshot);
   }
 
-  private startWith(lineups: MatchLineups, events: MatchEventRecord[], teamAliasSnapshot: Record<string, string>): void {
-    const eventPlayers = events.filter(event => event.playerId && !event.deletedAt);
+  private startWith(lineups: MatchLineups, goals: MatchGoal[], teamAliasSnapshot: Record<string, string>): void {
     this.lineups.set(lineups);
     this.matchPlayerIds.set(new Set([
       ...Object.values(lineups).flat(),
-      ...eventPlayers.map(event => event.playerId!)
+      ...goals.map(goal => goal.playerId)
     ]));
-    this.nameSnapshots.set(new Map(eventPlayers
-      .filter(event => event.playerNameSnapshot)
-      .map(event => [event.playerId!, event.playerNameSnapshot!])));
     this.teamAliasSnapshot.set(teamAliasSnapshot);
     this.isEditing.set(true);
   }
@@ -101,7 +112,6 @@ export class MatchLineupService {
   reset(): void {
     this.lineups.set({});
     this.matchPlayerIds.set(new Set());
-    this.nameSnapshots.set(new Map());
     this.teamAliasSnapshot.set({});
     this.isEditing.set(false);
   }

@@ -17,6 +17,7 @@ export function toLiveMatchResult(teamKeys: string[], score: Record<string, numb
     loser: firstWins ? secondTeam : firstTeam,
     wonTeamScore: Math.max(firstScore, secondScore),
     loseTeamScore: Math.min(firstScore, secondScore),
-    gameStatus: firstScore === secondScore ? 'draw' : 'decided'
+    gameStatus: firstScore === secondScore ? 'draw' : 'decided',
+    goals: []
   };
 }

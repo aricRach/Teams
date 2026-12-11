@@ -1,5 +1,4 @@
 import { computed, effect, inject, Injectable, ResourceRef, signal, untracked, WritableSignal } from '@angular/core';
-import { toDisplayMinute } from '../../match-event-manager/utils/timer-display';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { of } from 'rxjs';
 import { PopupsService } from 'ui';
@@ -11,10 +10,11 @@ import { MatchEventsApiService } from '../../match-event-manager/services/match-
 import { AllMatchDataService } from '../../match-event-manager/services/all-match-data.service';
 import { GameService } from '../game.service';
 import { Player } from '../../players/models/player.model';
-import { MatchEventRecord } from '../../match-event-manager/models/match-event.model';
+import { MatchGoal, MatchRecord } from '../../match-event-manager/models/match-event.model';
 import { PanelScorer } from './game-slot-panel.component';
 import { collapseExtraTeams } from '../../utils/collapse-extra-teams.util';
-import { computeGoalTally, isScoringEvent } from '../../match-event-manager/utils/scoring.util';
+import { computeGoalTally } from '../../match-event-manager/utils/scoring.util';
+import { buildPanelScorers } from '../../match-event-manager/utils/panel-scorers.util';
 
 export interface SlotViewModel {
   slot: number;
@@ -31,12 +31,13 @@ export abstract class ParallelSlotsGameService {
   protected playersService = inject(PlayersService);
   protected adminControl = inject(AdminControlService);
   protected matchEvents = inject(MatchEventsManagerService);
-  protected eventsApi = inject(MatchEventsApiService);
+  private matchesApi = inject(MatchEventsApiService);
   protected allMatchData = inject(AllMatchDataService);
   protected gameService = inject(GameService);
   protected popups = inject(PopupsService);
 
-  private readonly slotEventsBySlot: Map<number, ResourceRef<MatchEventRecord[] | undefined>>;
+  // Each slot's live match, updated with every goal (also goals recorded on another device).
+  private readonly liveMatchBySlot: Map<number, ResourceRef<MatchRecord | undefined>>;
 
   readonly teamCount = this.gameService.teamCount;
 
@@ -45,14 +46,14 @@ export abstract class ParallelSlotsGameService {
   protected constructor(readonly slots: readonly number[], defaultMatchCount: 1 | 2 = 2) {
     this.matchCount = signal(defaultMatchCount);
     this.activeSlot.set(this.slots[0]);
-    this.slotEventsBySlot = new Map(this.slots.map(slot => [
+    this.liveMatchBySlot = new Map(this.slots.map(slot => [
       slot,
       rxResource({
         params: () => ({ groupId: this.groupId(), matchId: this.matchEvents.liveMatchIdFor(slot) }),
         stream: ({ params }) =>
           params.groupId && params.matchId
-            ? this.eventsApi.getAllEvents(params.groupId, params.matchId)
-            : of([] as MatchEventRecord[])
+            ? this.matchesApi.getMatch(params.groupId, params.matchId)
+            : of(undefined)
       })
     ]));
     // An effect because games can be resumed while this page is open, and `assignments` is user-edited state
@@ -190,24 +191,25 @@ export abstract class ParallelSlotsGameService {
     this.matchCount.set(1);
   }
 
-  private eventsForSlot(slot: number): MatchEventRecord[] {
-    return this.slotEventsBySlot.get(slot)?.value() ?? [];
+  private goalsForSlot(slot: number): MatchGoal[] {
+    // value() throws while the resource is in an error state, so read it only when it has one.
+    const liveMatch = this.liveMatchBySlot.get(slot);
+    return liveMatch?.hasValue() ? liveMatch.value()?.goals ?? [] : [];
   }
 
+  // The scorers are on the board, so their names are there.
+  private readonly playerNames = computed(() =>
+    new Map(this.playersService.flattenPlayers(false, true).map(player => [player.id, player.name])));
+
+  private readonly scorerName = (playerId: string): string =>
+    this.playerNames().get(playerId) ?? 'Goal';
+
   score(slot: number): Record<string, number> {
-    return computeGoalTally(this.eventsForSlot(slot));
+    return computeGoalTally(this.goalsForSlot(slot));
   }
 
   scorers(slot: number): PanelScorer[] {
-    return this.eventsForSlot(slot)
-      .filter((e) => isScoringEvent(e))
-      .map((e) => ({
-        name: e.playerNameSnapshot ?? 'Goal',
-        minute: toDisplayMinute(e.minute),
-        teamKey: e.teamKey,
-        isOwnGoal: e.type === 'own_goal'
-      }))
-      .sort((a, b) => (a.minute ?? 0) - (b.minute ?? 0));
+    return buildPanelScorers(this.goalsForSlot(slot), this.scorerName);
   }
 
   updateTeams(teams: any): void {
@@ -228,15 +230,16 @@ export abstract class ParallelSlotsGameService {
   recordGoal(goal: { player: Player; teamKey: string }, elapsedMs: number): void {
     const slot = this.assignments()[goal.teamKey];
     if (!slot) return;
-    void this.matchEvents.recordPlayerGoalFromTimer(goal.player, goal.teamKey, elapsedMs, slot);
+    void this.matchEvents.recordLiveGoal({ type: 'player_goal', playerId: goal.player.id, teamKey: goal.teamKey }, elapsedMs, slot);
   }
 
+  // An own goal's teamKey is the team it counts for; its playerId is the player who conceded it.
   recordOwnGoal(concede: { player: Player; teamKey: string }, elapsedMs: number): void {
     const slot = this.assignments()[concede.teamKey];
     if (!slot) return;
     const beneficiary = this.slotTeams(slot).find((k) => k !== concede.teamKey);
     if (!beneficiary) return;
-    void this.matchEvents.recordOwnGoalFromTimer(concede.player, beneficiary, elapsedMs, slot);
+    void this.matchEvents.recordLiveGoal({ type: 'own_goal', playerId: concede.player.id, teamKey: beneficiary }, elapsedMs, slot);
   }
 
   slotTeams(slot: number): string[] {
@@ -294,7 +297,7 @@ export abstract class ParallelSlotsGameService {
 
     let matchId: string | null = null;
     try {
-      matchId = await this.matchEvents.onTimerStartedForMatch(this.startMatchOptions(slot));
+      matchId = await this.matchEvents.startLiveMatch(this.startMatchOptions(slot));
     } catch (e) {
       console.error('Failed to start match:', e);
     }
@@ -313,19 +316,28 @@ export abstract class ParallelSlotsGameService {
     this.matchEvents.pauseLiveMatch(slot);
   }
 
-  async endGame(slot: number): Promise<void> {
+  /** Returns false when the game could not be ended and the slot is still playing. */
+  async endGame(slot: number): Promise<boolean> {
     const [team1, team2] = this.slotTeams(slot);
-    if (!team1 || !team2) return;
+    if (!team1 || !team2) return true;
 
     if (!this.slotLive(slot)) {
       this.freeSlot(slot);
       this.retargetActiveSlot(slot);
-      return;
+      return true;
     }
 
-    await this.gameService.endGame({ team1, team2 }, slot);
+    // The score comes from the match listener: until it has the match there are no goals, and End would save 0-0.
+    if (!this.liveMatchBySlot.get(slot)?.hasValue()) {
+      this.popups.addErrorPopOut('The match is still loading. Press End again in a moment.');
+      return false;
+    }
+
+    const ended = await this.gameService.endGame.run({ team1, team2 }, slot, this.score(slot));
+    if (!ended) return false;
     this.freeSlot(slot);
     this.retargetActiveSlot(slot);
+    return true;
   }
 
   async resetGame(slot: number): Promise<void> {

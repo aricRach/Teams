@@ -7,8 +7,8 @@ import { liveMatchElapsedMs } from '../../match-event-manager/utils/live-match-e
 
 export interface PanelScorer {
   name: string;
-  minute: number | null | undefined;
-  teamKey?: string;
+  minute: number;
+  teamKey: string;
   isOwnGoal?: boolean;
 }
 

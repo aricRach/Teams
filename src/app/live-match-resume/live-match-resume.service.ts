@@ -57,11 +57,7 @@ export class LiveMatchResumeService {
       void this.abandonLeftBehindMatches.run(groupId, stale.map(match => match.id!));
       if (!resumable.length) return;
 
-      const liveGames = await Promise.all(resumable.map(async match => ({
-        match,
-        events: await this.liveMatchResumeApiService.getEvents(groupId, match.id!)
-      })));
-      const shouldResume = await this.askToResume(describeLiveGames(liveGames, this.playersService.teamAliases(), this.matchEventsService.getActorId()), resumable.length);
+      const shouldResume = await this.askToResume(describeLiveGames(resumable, this.playersService.teamAliases(), this.matchEventsService.getActorId()), resumable.length);
 
       // The group changed or a game was started while the popup was open.
       if (this.playersService.selectedGroup()?.id !== groupId || this.matchEventsService.hasAnyLiveMatch()) return;
