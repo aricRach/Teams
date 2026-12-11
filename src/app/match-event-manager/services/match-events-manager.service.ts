@@ -2,7 +2,6 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { Auth } from '@angular/fire/auth';
 import { MatchEventsApiService } from './match-events-api.service';
 import { PlayersService } from '../../players/players.service';
-import { AuditTrailService } from '../../audit-trail/services/audit-trail.service';
 import { formatDateToString } from '../../utils/date-utils';
 import { PopupsService } from 'ui';
 import { elapsedMsToGameMinute } from '../utils/timer-display';
@@ -39,6 +38,10 @@ export interface LiveMatch {
   groupId: string;
   teamKeys: string[];
   startedAtMs: number;
+  /** When the timer was paused, null while it runs. Kept on this device only, so the game page shows it paused again. */
+  pausedAtMs: number | null;
+  /** Time spent in earlier pauses, so it isn't counted as played. */
+  pausedMs: number;
   sessionId?: string;
 }
 
@@ -49,7 +52,6 @@ export class MatchEventsManagerService {
   private matchEventsApiService = inject(MatchEventsApiService);
   private playersService = inject(PlayersService);
   private auth = inject(Auth);
-  private auditTrailService = inject(AuditTrailService);
   private popupsService = inject(PopupsService);
 
   getActorId(): string {
@@ -114,6 +116,18 @@ export class MatchEventsManagerService {
     }
   }
 
+  pauseLiveMatch(slot: number): void {
+    const liveMatch = this.liveMatches()[slot];
+    if (!liveMatch || liveMatch.pausedAtMs !== null) return;
+    this.setLiveMatch(slot, { ...liveMatch, pausedAtMs: Date.now() });
+  }
+
+  continueLiveMatch(slot: number): void {
+    const liveMatch = this.liveMatches()[slot];
+    if (!liveMatch || liveMatch.pausedAtMs === null) return;
+    this.setLiveMatch(slot, { ...liveMatch, pausedMs: liveMatch.pausedMs + Date.now() - liveMatch.pausedAtMs, pausedAtMs: null });
+  }
+
   async onTimerStartedForMatch(slotOrOptions: number | StartMatchOptions = SINGLE_SLOT): Promise<string | null> {
     const options: StartMatchOptions = typeof slotOrOptions === 'number'
       ? { slot: slotOrOptions }
@@ -142,7 +156,7 @@ export class MatchEventsManagerService {
       if (mode === 'league' && options.sessionId) matchDoc.sessionId = options.sessionId;
 
       const id = await this.matchEventsApiService.createMatch(selectedGroup.id, matchDoc);
-      this.setLiveMatch(slot, { id, groupId: selectedGroup.id, teamKeys, startedAtMs: startedAt.getTime(), sessionId: matchDoc.sessionId });
+      this.setLiveMatch(slot, { id, groupId: selectedGroup.id, teamKeys, startedAtMs: startedAt.getTime(), pausedAtMs: null, pausedMs: 0, sessionId: matchDoc.sessionId });
       this.liveMode.set(mode);
       return id;
     } catch (e) {
@@ -178,6 +192,8 @@ export class MatchEventsManagerService {
         groupId,
         teamKeys: match.teamKeys,
         startedAtMs: match.startedAt.toMillis(),
+        pausedAtMs: null,
+        pausedMs: 0,
         sessionId: match.sessionId
       });
     }
@@ -311,7 +327,7 @@ export class MatchEventsManagerService {
       endedAt: new Date()
     });
     // The match itself is saved as of here - clear the live flag so the slot is
-    // free to start again even if the follow-up event/audit-trail writes below fail.
+    // free to start again even if the follow-up event write below fails.
     this.setLiveMatch(slot, null);
 
     try {
@@ -327,14 +343,8 @@ export class MatchEventsManagerService {
           gameStatus: gameDetails.gameStatus
         }
       });
-
-      if (gameDetails.gameStatus === 'decided') {
-        this.auditTrailService.addAuditTrail(`winner: ${gameDetails.winner} - loser: ${gameDetails.loser}`);
-      } else {
-        this.auditTrailService.addAuditTrail(`draw: ${gameDetails.winner} - ${gameDetails.loser}`);
-      }
     } catch (e) {
-      console.error(`Failed to record team_result/audit trail for match ${matchId}:`, e);
+      console.error(`Failed to record team_result for match ${matchId}:`, e);
     }
   }
 

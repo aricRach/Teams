@@ -2,6 +2,8 @@ import { Component, effect, input, output, viewChild } from '@angular/core';
 import { StopwatchComponent } from '../../stopwatch/stopwatch.component';
 import { TeamLabelPipe } from '../../pipes/team-label.pipe';
 import { TeamColorDirective } from '../../directives/team-color.directive';
+import { LiveMatch } from '../../match-event-manager/services/match-events-manager.service';
+import { liveMatchElapsedMs } from '../../match-event-manager/utils/live-match-elapsed.util';
 
 export interface PanelScorer {
   name: string;
@@ -34,24 +36,25 @@ export class GameSlotPanelComponent {
   squad = input<Record<string, string[]>>({});
 
   start = output<void>();
+  pause = output<void>();
   reset = output<void>();
   end = output<void>();
 
-  /** When a live game started. Set for games resumed after a refresh, so the timer continues from there. */
-  startedAtMs = input<number | null>(null);
+  /** The live game in this panel, so a page opened during it (or after a refresh) shows its time and pause. */
+  liveMatch = input<LiveMatch | null>(null);
 
   readonly stopwatch = viewChild(StopwatchComponent);
 
   constructor() {
     // A game started on this page already has a running (or paused) timer, so this only
-    // starts the timer of a live game whose page was just opened.
+    // sets the timer of a live game whose page was just opened, running or paused as it was left.
     // An effect because the stopwatch only exists once the panel has rendered its two teams, which can be
     // after the game became live, so there's no single action to start it from.
     effect(() => {
       const stopwatch = this.stopwatch();
-      const startedAtMs = this.startedAtMs();
-      if (this.live() && stopwatch && startedAtMs && stopwatch.isUnused()) {
-        stopwatch.resumeFrom(Date.now() - startedAtMs);
+      const liveMatch = this.liveMatch();
+      if (this.live() && stopwatch && liveMatch && stopwatch.isUnused()) {
+        stopwatch.resumeFrom(liveMatchElapsedMs(liveMatch, Date.now()), liveMatch.pausedAtMs !== null);
       }
     });
   }

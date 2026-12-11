@@ -7,11 +7,12 @@ export interface LineupPlayer {
   id: string;
   name: string;
   photoUrl?: string;
+  isGuest: boolean;
   goals: number;
   ownGoals: number;
 }
 
-export type KnownPlayer = Pick<Player, 'name' | 'photoUrl'>;
+export type KnownPlayer = Pick<Player, 'name' | 'photoUrl' | 'isGuest'>;
 
 /**
  * Who played for each team in a match, in lineup order, with their goals and own goals.
@@ -40,6 +41,7 @@ export function buildMatchLineups(
       id: playerId,
       name: player?.name ?? snapshotNames.get(playerId) ?? 'Unknown',
       photoUrl: player?.photoUrl,
+      isGuest: !!player?.isGuest,
       goals: goals.get(playerId) ?? 0,
       ownGoals: ownGoals.get(playerId) ?? 0,
     };

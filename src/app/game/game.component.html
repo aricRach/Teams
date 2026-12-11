@@ -5,10 +5,6 @@
     <button board-center class="action-btn active-btn" (click)="adminControlService.cleanAdminControlState()">Revert admin mode</button>
   }
 
-  <button board-end class="button-icon audit-trail-button" (click)="isAuditTrailModalVisible.set(true)">
-    <img alt="audit trail" src="assets/icons/audit-trail.svg" height="30" width="30">
-  </button>
-
   <!-- The layout hides its content while loading, so this row doesn't need the loading check. -->
   <div class="segmented-row">
     <div class="segmented" [class.locked]="gameService.isSetupLocked()">
@@ -39,9 +35,3 @@
     <app-league-game />
   }
 </app-game-layout>
-
-@if(isAuditTrailModalVisible()) {
-  <app-modal [showSubmitButton]="false" (close)="isAuditTrailModalVisible.set(false)">
-    <app-audit-trail></app-audit-trail>
-  </app-modal>
-}

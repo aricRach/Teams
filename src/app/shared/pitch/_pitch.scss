@@ -80,6 +80,24 @@
   border-radius: var(--radius-pill);
 }
 
+// A small "Guest" label on the top-left corner of a guest's avatar (the captain and rating badges sit top-right).
+@mixin guest-badge {
+  position: absolute;
+  top: -4px;
+  left: -12px;
+  padding: 0 5px;
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  box-shadow: 0 1px 3px rgb(19 36 26 / 0.18);
+}
+
 // A player's name under their avatar on the field: a small white label instead of a whole card.
 @mixin name-pill {
   max-width: 100%;

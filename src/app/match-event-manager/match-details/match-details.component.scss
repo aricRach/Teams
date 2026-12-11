@@ -152,6 +152,14 @@
   width: 84px;
 }
 
+.avatar-wrap {
+  position: relative;
+}
+
+.guest-badge {
+  @include pitch.guest-badge;
+}
+
 .player-name {
   @include pitch.name-pill;
 }

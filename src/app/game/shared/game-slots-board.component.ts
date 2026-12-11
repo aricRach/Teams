@@ -29,6 +29,7 @@ export class GameSlotsBoardComponent {
 
   matchCountChange = output<1 | 2>();
   start = output<number>();
+  pause = output<number>();
   reset = output<number>();
   end = output<number>();
   recordGoal = output<{ player: Player; teamKey: string }>();

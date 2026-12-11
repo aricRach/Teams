@@ -73,12 +73,17 @@
             <div class="position-row">
               @for (player of row; track player.id) {
                 <div class="pitch-player">
-                  <app-player-avatar
+                  <span class="avatar-wrap">
+                    <app-player-avatar
                     [name]="player.name"
                     [photoUrl]="player.photoUrl"
                     [ringColor]="half.color"
                     [goals]="player.goals"
                     [ownGoals]="player.ownGoals" />
+                    @if (player.isGuest) {
+                      <span class="guest-badge">Guest</span>
+                    }
+                  </span>
                   <span class="player-name">{{ player.name }}</span>
                 </div>
               }
