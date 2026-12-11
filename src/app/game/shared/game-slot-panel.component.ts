@@ -5,8 +5,8 @@ import { TeamColorDirective } from '../../directives/team-color.directive';
 
 export interface PanelScorer {
   name: string;
-  minute: number | null | undefined;
-  teamKey?: string;
+  minute: number;
+  teamKey: string;
   isOwnGoal?: boolean;
 }
 

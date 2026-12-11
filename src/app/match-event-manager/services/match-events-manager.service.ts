@@ -3,16 +3,13 @@ import { Auth } from '@angular/fire/auth';
 import { MatchEventsApiService } from './match-events-api.service';
 import { PlayersService } from '../../players/players.service';
 import { AuditTrailService } from '../../audit-trail/services/audit-trail.service';
-import { formatDateToString } from '../../utils/date-utils';
 import { PopupsService } from 'ui';
-import { elapsedMsToGameMinute } from '../utils/timer-display';
-import { MatchEventRecord, MatchRecord } from '../models/match-event.model';
-import { isScoringEvent } from '../utils/scoring.util';
+import { MatchGoal, MatchRecord } from '../models/match-event.model';
+import { sortGoalsByTime } from '../utils/goal-time.util';
 import { Player } from '../../players/models/player.model';
-import { firstValueFrom } from 'rxjs';
 
 export interface GameDetails {
-  gameStatus: GameStatus | null;
+  gameStatus: GameStatus;
   winner: string;
   loser: string;
   wonTeamScore: number;
@@ -63,8 +60,6 @@ export class MatchEventsManagerService {
 
   readonly liveMode = signal<'single' | 'league' | null>(null);
 
-  readonly liveMatchId = computed(() => this.liveMatchIdFor(SINGLE_SLOT));
-
   readonly hasAnyLiveMatch = computed(() => Object.keys(this.liveMatches()).length > 0);
 
   // All live games belong to one group: opening another group stops tracking them.
@@ -114,10 +109,8 @@ export class MatchEventsManagerService {
     }
   }
 
-  async onTimerStartedForMatch(slotOrOptions: number | StartMatchOptions = SINGLE_SLOT): Promise<string | null> {
-    const options: StartMatchOptions = typeof slotOrOptions === 'number'
-      ? { slot: slotOrOptions }
-      : slotOrOptions;
+  /** Creates the live match for a game whose timer just started. Returns its id, or null when it couldn't start. */
+  async startLiveMatch(options: StartMatchOptions): Promise<string | null> {
     const slot = options.slot ?? SINGLE_SLOT;
     const mode = options.mode ?? 'single';
 
@@ -137,7 +130,8 @@ export class MatchEventsManagerService {
         teamAliasSnapshot: { ...this.playersService.teamAliases() },
         mode,
         slot,
-        teamKeys
+        teamKeys,
+        goals: []
       };
       if (mode === 'league' && options.sessionId) matchDoc.sessionId = options.sessionId;
 
@@ -150,23 +144,6 @@ export class MatchEventsManagerService {
       this.popupsService.addErrorPopOut('Failed to start live match data sync.');
       return null;
     }
-  }
-
-  async addMatchEvent(
-    groupId: string,
-    matchId: string,
-    event: Omit<MatchEventRecord, 'id'>
-  ): Promise<string> {
-    return this.matchEventsApiService.addEvent(groupId, matchId, event);
-  }
-
-  async removeMatchEvent(
-    groupId: string,
-    matchId: string,
-    eventSnapshot: { id: string; deletedAt?: unknown }
-  ): Promise<void> {
-    if (eventSnapshot.deletedAt) return;
-    await this.matchEventsApiService.deleteEvent(groupId, matchId, eventSnapshot.id);
   }
 
   /** Marks matches that are live in the DB (e.g. after a page refresh) as running on this device again. */
@@ -199,107 +176,53 @@ export class MatchEventsManagerService {
     }
   }
 
-  /** Deletes the match's goals and marks it abandoned. */
+
+  /** Marks the match abandoned and clears its goals. */
   async abandonMatch(groupId: string, matchId: string): Promise<void> {
-    const events = await firstValueFrom(this.matchEventsApiService.getEvents(groupId, matchId));
-    const goalEventIdsToDelete = events
-      .filter(event => isScoringEvent(event) && event.id)
-      .map(event => event.id!);
-    await this.matchEventsApiService.deleteEvents(groupId, matchId, goalEventIdsToDelete);
     await this.matchEventsApiService.updateMatch(groupId, matchId, {
       status: 'abandoned',
+      goals: [],
       endedAt: new Date()
     });
   }
 
-  async recordPlayerGoalFromTimer(player: Player, teamKey: string, elapsedMs: number, slot = SINGLE_SLOT): Promise<void> {
-    const selectedGroup = this.playersService.selectedGroup();
+  /** Adds a goal to the live match on `slot`, at the timer's time. */
+  async recordLiveGoal(goal: Pick<MatchGoal, 'type' | 'playerId' | 'teamKey'>, elapsedMs: number, slot: number): Promise<void> {
+    const groupId = this.playersService.selectedGroup()?.id;
     const matchId = this.liveMatchIdFor(slot);
-    if (!selectedGroup?.id || !matchId) {
+    if (!groupId || !matchId) {
       this.popupsService.addErrorPopOut('Start the match timer first.');
       return;
     }
-
-    const createdBy = this.getActorId();
-    const minute = elapsedMsToGameMinute(elapsedMs);
-
     try {
-      await this.addMatchEvent(selectedGroup.id, matchId, {
-        type: 'player_goal',
-        source: 'manual',
-        createdBy,
-        playerId: player.id,
-        playerNameSnapshot: player.name,
-        teamKey,
-        minute,
-        payload: {
-          timerMs: elapsedMs
-        }
-      });
-    } catch {
-      this.popupsService.addErrorPopOut('Could not save goal event.');
-    }
-  }
-
-  async recordOwnGoalFromTimer(concedingPlayer: Player, beneficiaryTeamKey: string, elapsedMs: number, slot = SINGLE_SLOT): Promise<void> {
-    const selectedGroup = this.playersService.selectedGroup();
-    const matchId = this.liveMatchIdFor(slot);
-    if (!selectedGroup?.id || !matchId) {
-      this.popupsService.addErrorPopOut('Start the match timer first.');
-      return;
-    }
-
-    if (!concedingPlayer?.id || !beneficiaryTeamKey) {
-      this.popupsService.addErrorPopOut('Could not save own goal event.');
-      return;
-    }
-
-    const createdBy = this.getActorId();
-    const minute = elapsedMsToGameMinute(elapsedMs);
-
-    try {
-      await this.addMatchEvent(selectedGroup.id, matchId, {
-        type: 'own_goal',
-        source: 'manual',
-        createdBy,
-        playerId: concedingPlayer.id,
-        playerNameSnapshot: concedingPlayer.name,
-        teamKey: beneficiaryTeamKey,
-        minute,
-        payload: {
-          timerMs: elapsedMs
-        }
+      await this.matchEventsApiService.addGoal(groupId, matchId, {
+        ...goal,
+        timerMs: elapsedMs,
+        recordedAt: Date.now()
       });
     } catch (e) {
-      console.error('Failed to save own goal event:', e);
-      this.popupsService.addErrorPopOut('Could not save own goal event.');
+      console.error('Failed to save goal:', e);
+      this.popupsService.addErrorPopOut(goal.type === 'own_goal' ? 'Could not save the own goal.' : 'Could not save the goal.');
     }
   }
 
-  async endGameAndPersist(gameDetails: GameDetails, slot = SINGLE_SLOT): Promise<void> {
-    const selectedGroup = this.playersService.selectedGroup();
-    if (!selectedGroup?.id || !gameDetails.gameStatus) {
-      return Promise.reject();
-    }
-
-    const createdBy = this.getActorId();
-    if (!createdBy) {
-      this.popupsService.addErrorPopOut('Sign in to save the match.');
-      return Promise.reject();
-    }
-
-    const existingLiveId = this.liveMatchIdFor(slot);
-    if (!existingLiveId) {
-      console.warn(`endGameAndPersist called for slot ${slot} with no live match - ignoring.`);
-      return;
-    }
+  /**
+   * Saves the result of the live match on `slot`. Its goals are already on the match.
+   * Returns false when the game's group is no longer the selected one (switched while End was saving),
+   * so the caller skips its follow-ups, which act on the selected group.
+   */
+  async endGameAndPersist(gameDetails: GameDetails, slot = SINGLE_SLOT): Promise<boolean> {
+    // Tracking can stop while End is in flight (Reset, a second End or a group switch): nothing is left to end then.
+    // The match's own group is used, since the selected group may already be another one.
+    const liveMatch = this.liveMatches()[slot];
+    if (!liveMatch) return false;
+    const { id: matchId, groupId } = liveMatch;
 
     const teams = this.playersService.getTeams();
     const winnerPlayerIds = (teams[gameDetails.winner]?.players || []).map((player: Player) => player.id);
     const loserPlayerIds = (teams[gameDetails.loser]?.players || []).map((player: Player) => player.id);
 
-    const matchId = existingLiveId;
-    await this.matchEventsApiService.updateMatch(selectedGroup.id, matchId, {
+    await this.matchEventsApiService.updateMatch(groupId, matchId, {
       status: 'completed',
       winner: gameDetails.winner,
       loser: gameDetails.loser,
@@ -310,42 +233,27 @@ export class MatchEventsManagerService {
       gameStatus: gameDetails.gameStatus,
       endedAt: new Date()
     });
-    // The match itself is saved as of here - clear the live flag so the slot is
-    // free to start again even if the follow-up event/audit-trail writes below fail.
     this.setLiveMatch(slot, null);
 
-    try {
-      await this.addMatchEvent(selectedGroup.id, matchId, {
-        type: 'team_result',
-        source: 'manual',
-        createdBy,
-        payload: {
-          winner: gameDetails.winner,
-          loser: gameDetails.loser,
-          wonTeamScore: gameDetails.wonTeamScore,
-          loseTeamScore: gameDetails.loseTeamScore,
-          gameStatus: gameDetails.gameStatus
-        }
-      });
+    // The audit trail is kept per selected group, so it would land in the wrong group's trail.
+    if (this.playersService.selectedGroup()?.id !== groupId) return false;
 
+    // The match is saved by now. The audit trail goes to localStorage, which can throw (full or blocked),
+    // and that must not make the caller report the game as still live.
+    try {
       if (gameDetails.gameStatus === 'decided') {
         this.auditTrailService.addAuditTrail(`winner: ${gameDetails.winner} - loser: ${gameDetails.loser}`);
       } else {
         this.auditTrailService.addAuditTrail(`draw: ${gameDetails.winner} - ${gameDetails.loser}`);
       }
     } catch (e) {
-      console.error(`Failed to record team_result/audit trail for match ${matchId}:`, e);
+      console.error(`Failed to add the audit trail for match ${matchId}:`, e);
     }
+    return true;
   }
 
-  async reconcileMatch(
-    groupId: string,
-    matchId: string,
-    oldMatch: MatchRecord,
-    newMatch: MatchRecord,
-    oldEvents: MatchEventRecord[],
-    newEvents: MatchEventRecord[]
-  ): Promise<void> {
+  /** Saves a match edited on Match Events, with its goals in match order. */
+  async saveEditedMatch(groupId: string, matchId: string, oldMatch: MatchRecord, newMatch: MatchRecord, goals: MatchGoal[]): Promise<void> {
     const fullPatch: Partial<MatchRecord> = {
       status: newMatch.status,
       winner: newMatch.winner,
@@ -356,6 +264,7 @@ export class MatchEventsManagerService {
       loserPlayerIds: newMatch.loserPlayerIds,
       gameStatus: newMatch.gameStatus,
       mode: newMatch.mode,
+      goals: sortGoalsByTime(goals),
       endedAt: newMatch.endedAt || (newMatch.status === 'completed' ? new Date() : undefined),
       // A match whose status is changed here is no longer part of a voided day, so Restore day leaves it alone.
       ...(newMatch.status !== oldMatch.status ? { voidedBy: null } : {})
@@ -364,30 +273,6 @@ export class MatchEventsManagerService {
     const matchPatch = Object.fromEntries(
       Object.entries(fullPatch).filter(([, value]) => value !== undefined)
     ) as Partial<MatchRecord>;
-
-    const eventChanges = {
-      add: newEvents
-        .filter((newEvent) => !newEvent.id)
-        .map((newEvent) => {
-          const { id, ...rest } = newEvent;
-          return rest as Omit<MatchEventRecord, 'id'>;
-        }),
-      update: newEvents
-        .filter((newEvent) => newEvent.id && !oldEvents.find((oldEvent) => oldEvent.id === newEvent.id && JSON.stringify(oldEvent) === JSON.stringify(newEvent)))
-        .map((newEvent) => ({
-          id: newEvent.id!,
-          patch: { ...newEvent }
-        })),
-      deleteIds: oldEvents
-        .filter((oldEvent) => !newEvents.find((newEvent) => newEvent.id === oldEvent.id))
-        .map((oldEvent) => oldEvent.id!)
-    };
-
-    await this.matchEventsApiService.applyAtomicMatchSync(
-      groupId,
-      matchId,
-      matchPatch,
-      eventChanges
-    );
+    await this.matchEventsApiService.updateMatch(groupId, matchId, matchPatch);
   }
 }

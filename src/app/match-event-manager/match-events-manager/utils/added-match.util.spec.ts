@@ -2,7 +2,7 @@ import { MatchRecord } from '../../models/match-event.model';
 import { daySettings } from './added-match.util';
 
 function match(date: Date, extra: Partial<MatchRecord> = {}): MatchRecord {
-  return { status: 'completed', createdBy: 'test', createdAt: { seconds: date.getTime() / 1000 }, ...extra };
+  return { status: 'completed', createdBy: 'test', createdAt: { seconds: date.getTime() / 1000 }, goals: [], ...extra };
 }
 
 describe('daySettings', () => {

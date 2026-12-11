@@ -26,8 +26,7 @@ export class LeagueGameService extends ParallelSlotsGameService {
 
   private readonly todaysCompletedMatches = computed<MatchRecord[]>(() => {
     const today = formatDateToString(new Date());
-    return this.allMatchData.matchesWithEvents()
-      .map(x => x.match)
+    return this.allMatchData.completedMatches()
       .filter(m => m.mode === 'league' && m.status === 'completed' && m.createdAt?.seconds &&
         formatDateToString(new Date(m.createdAt.seconds * 1000)) === today);
   });

@@ -4,6 +4,7 @@ import {toSignal} from '@angular/core/rxjs-interop';
 import {map} from 'rxjs';
 import {PlayersService} from '../../players/players.service';
 import {MatchDetailsApiService} from './match-details-api.service';
+import {AllMatchDataService} from '../services/all-match-data.service';
 import {formatDateToString} from '../../utils/date-utils';
 import {formatTeamLabel} from '../../utils/team-label.util';
 import {splitIntoPitchRows} from '../../shared/pitch/pitch-rows.util';
@@ -32,6 +33,7 @@ export interface PitchHalf {
 export class MatchDetailsService {
   private playersService = inject(PlayersService);
   private matchDetailsApi = inject(MatchDetailsApiService);
+  private allMatchData = inject(AllMatchDataService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
 
@@ -45,25 +47,16 @@ export class MatchDetailsService {
       return groupId && matchId ? {groupId, matchId} : undefined;
     },
     loader: async ({params}) => {
-      const [match, events, inactivePlayers] = await Promise.all([
+      const [match, inactivePlayers] = await Promise.all([
         this.matchDetailsApi.getMatch(params.groupId, params.matchId),
-        this.matchDetailsApi.getEvents(params.groupId, params.matchId),
         this.matchDetailsApi.getInactivePlayers(params.groupId),
       ]);
-      return {match, events, inactivePlayers};
+      return {match, inactivePlayers};
     },
   });
 
-  // Loaded once per group: moving between matches only loads the new match.
-  private finishedMatchesResource = resource({
-    params: () => {
-      const groupId = this.groupId();
-      return groupId ? {groupId} : undefined;
-    },
-    loader: ({params}) => this.matchDetailsApi.getFinishedMatches(params.groupId),
-  });
-
-  private finishedMatches = computed(() => this.finishedMatchesResource.hasValue() ? this.finishedMatchesResource.value() : []);
+  // For the previous / next arrows and the day's table. A match still being saved has no createdAt yet.
+  private finishedMatches = computed(() => this.allMatchData.completedMatches().filter(match => match.createdAt?.seconds));
 
   private neighbours = computed(() => {
     const matchList = this.finishedMatches().map(match => ({id: match.id!, createdAtSeconds: match.createdAt.seconds}));
@@ -108,7 +101,7 @@ export class MatchDetailsService {
 
   isLoading = computed(() => this.matchResource.isLoading());
   // The match list too: without it the arrows and the day table would vanish with no message.
-  hasError = computed(() => !!this.matchResource.error() || !!this.finishedMatchesResource.error());
+  hasError = computed(() => !!this.matchResource.error() || this.allMatchData.hasError());
   notFound = computed(() => !!this.details() && !this.match());
 
   matchDate = computed(() => {
@@ -147,7 +140,7 @@ export class MatchDetailsService {
     const match = this.match();
     if (!match) return [];
     const teamKeys = this.teamKeys();
-    const lineups = buildMatchLineups(match, teamKeys, this.details()?.events ?? [], this.playersById());
+    const lineups = buildMatchLineups(match, teamKeys, this.playersById());
     return teamKeys.map((teamKey, index) => {
       const rows = splitIntoPitchRows(lineups[teamKey] ?? []);
       return {
@@ -161,7 +154,10 @@ export class MatchDetailsService {
   showPitch = computed(() => this.pitchHalves().some(half => half.rows.length > 0));
   showNoLineup = computed(() => !!this.match() && !this.showPitch());
 
-  goalColumns = computed(() => buildGoalColumns(this.details()?.events ?? [], this.teamKeys()));
+  private scorerName = (playerId: string): string =>
+    this.playersById().get(playerId)?.name ?? 'Goal';
+
+  goalColumns = computed(() => buildGoalColumns(this.match()?.goals ?? [], this.teamKeys(), this.scorerName));
   hasGoals = computed(() => this.goalColumns().some(column => column.length > 0));
 
   timelineUrl = computed(() => this.playersService.groupUrl('matches', 'timeline'));
@@ -199,6 +195,6 @@ export class MatchDetailsService {
 
   reload(): void {
     this.matchResource.reload();
-    this.finishedMatchesResource.reload();
+    this.allMatchData.reload();
   }
 }

@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import {Firestore} from '@angular/fire/firestore';
 import {collection, getDocs, query, serverTimestamp, where, writeBatch, doc} from 'firebase/firestore';
-import { MatchEventRecord, MatchRecord } from '../match-event-manager/models/match-event.model';
+import { MatchRecord } from '../match-event-manager/models/match-event.model';
 
 @Injectable({
   providedIn: 'root'
@@ -15,12 +15,7 @@ export class LiveMatchResumeApiService {
     return snapshot.docs.map(matchDoc => ({ ...matchDoc.data(), id: matchDoc.id }) as MatchRecord);
   }
 
-  async getEvents(groupId: string, matchId: string): Promise<MatchEventRecord[]> {
-    const snapshot = await getDocs(collection(this.firestore, `groups/${groupId}/matches/${matchId}/events`));
-    return snapshot.docs.map(eventDoc => ({ ...eventDoc.data(), id: eventDoc.id }) as MatchEventRecord);
-  }
-
-  /** Marks the matches abandoned and keeps their events. */
+  /** Marks the matches abandoned and keeps their goals. */
   async markAbandoned(groupId: string, matchIds: string[]): Promise<void> {
     if (!matchIds.length) return;
     const batch = writeBatch(this.firestore);

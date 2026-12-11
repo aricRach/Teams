@@ -2,7 +2,7 @@ import { MatchRecord } from '../../models/match-event.model';
 import { latestLineupsOfDay } from './match-lineup.util';
 
 function match(winner: string, winnerPlayerIds: string[], loser: string, loserPlayerIds: string[]): MatchRecord {
-  return { status: 'completed', createdBy: 'test', winner, winnerPlayerIds, loser, loserPlayerIds };
+  return { status: 'completed', createdBy: 'test', winner, winnerPlayerIds, loser, loserPlayerIds, goals: [] };
 }
 
 describe('latestLineupsOfDay', () => {

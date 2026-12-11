@@ -18,34 +18,33 @@ export class ComputedStatisticsService {
 
   /** Completed matches (who was on which side, winning goal), oldest first. */
   readonly matchSummaries = computed<MatchSummary[]>(() =>
-    buildMatchSummaries(this.allMatchData.matchesWithEvents())
+    buildMatchSummaries(this.allMatchData.completedMatches())
   );
 
   /** League days that crowned a champion, for the championships stat. */
   readonly leagueDays = computed<LeagueDay[]>(() =>
-    buildLeagueDays(this.allMatchData.matchesWithEvents().map(({match}) => match))
+    buildLeagueDays(this.allMatchData.completedMatches())
   );
 
   readonly statsMap = computed<Map<string, Map<string, Statistics>>>(() => {
-    const matchData = this.allMatchData.matchesWithEvents();
     const result = new Map<string, Map<string, Statistics>>();
 
-    for (const {match, events} of matchData) {
+    for (const match of this.allMatchData.completedMatches()) {
       const dateKey = match.createdAt?.seconds
         ? formatDateToString(new Date(match.createdAt.seconds * 1000))
         : null;
       if (!dateKey) continue;
 
-      const activeGoals = events.filter(event => event.type === 'player_goal' && !event.deletedAt);
-      const activeOwnGoals = events.filter(event => event.type === 'own_goal' && !event.deletedAt);
+      const playerGoals = match.goals.filter(goal => goal.type === 'player_goal');
+      const ownGoals = match.goals.filter(goal => goal.type === 'own_goal');
 
-      for (const goal of activeGoals) {
-        if (goal.playerId) this.getOrInitStats(result, goal.playerId, dateKey).goals++;
+      for (const goal of playerGoals) {
+        this.getOrInitStats(result, goal.playerId, dateKey).goals++;
       }
 
       // own_goal.playerId is the conceding player who scored into their own net.
-      for (const ownGoal of activeOwnGoals) {
-        if (ownGoal.playerId) this.getOrInitStats(result, ownGoal.playerId, dateKey).ownGoals++;
+      for (const ownGoal of ownGoals) {
+        this.getOrInitStats(result, ownGoal.playerId, dateKey).ownGoals++;
       }
 
       if (match.status === 'completed') {
@@ -64,11 +63,9 @@ export class ComputedStatisticsService {
         }
       }
 
-      for (const goal of activeGoals) {
-        if (goal.playerId) {
-          const stats = this.getOrInitStats(result, goal.playerId, dateKey);
-          if (stats.games === 0) stats.games++;
-        }
+      for (const goal of playerGoals) {
+        const stats = this.getOrInitStats(result, goal.playerId, dateKey);
+        if (stats.games === 0) stats.games++;
       }
     }
 

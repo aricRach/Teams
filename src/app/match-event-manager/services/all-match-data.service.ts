@@ -1,10 +1,11 @@
 import {computed, inject, Injectable} from '@angular/core';
 import {MatchEventsApiService} from './match-events-api.service';
 import {PlayersService} from '../../players/players.service';
-import {MatchEventRecord, MatchRecord} from '../models/match-event.model';
-import {rxResource, toObservable} from '@angular/core/rxjs-interop';
-import {combineLatest, filter, firstValueFrom, map, of, switchMap} from 'rxjs';
+import {MatchRecord} from '../models/match-event.model';
+import {rxResource} from '@angular/core/rxjs-interop';
+import {of} from 'rxjs';
 
+/** The group's matches (goals are saved on each match), live. Every page that lists matches reads them from here. */
 @Injectable({providedIn: 'root'})
 export class AllMatchDataService {
   private playersService = inject(PlayersService);
@@ -12,7 +13,7 @@ export class AllMatchDataService {
 
   private groupId = computed(() => this.playersService.selectedGroup()?.id);
 
-  matchesResource = rxResource({
+  private matchesResource = rxResource({
     params: () => ({groupId: this.groupId()}),
     stream: ({params}) => {
       if (!params.groupId) return of([]);
@@ -20,44 +21,16 @@ export class AllMatchDataService {
     }
   });
 
-  relevantMatches = computed<MatchRecord[]>(() =>
-    ((this.matchesResource.value() as MatchRecord[]) || []).filter(m => m.status === 'completed')
-  );
+  /** Every match, newest first: live, completed, abandoned and voided. */
+  // value() throws while the resource is in error, so read it only when there is one.
+  readonly matches = computed<MatchRecord[]>(() => this.matchesResource.hasValue() ? this.matchesResource.value() : []);
 
-  private relevantMatches$ = toObservable(this.relevantMatches);
+  readonly completedMatches = computed<MatchRecord[]>(() => this.matches().filter(match => match.status === 'completed'));
 
-  eventsResource = rxResource({
-    params: () => ({groupId: this.groupId()}),
-    stream: ({params}) => {
-      if (!params.groupId) return of([]);
-      return this.relevantMatches$.pipe(
-        switchMap(matches => {
-          if (!matches.length) return of([]);
-          return combineLatest(
-            matches.map(match =>
-              this.matchEventsApi.getAllEvents(params.groupId!, match.id!).pipe(
-                map(events => ({match, events}))
-              )
-            )
-          );
-        })
-      );
-    }
-  });
+  readonly isInitialLoading = computed(() => this.matchesResource.isLoading() && !this.matchesResource.hasValue());
 
-  readonly isInitialLoading = computed(() =>
-    (this.matchesResource.isLoading() && !this.matchesResource.hasValue()) ||
-    (this.eventsResource.isLoading() && !this.eventsResource.hasValue())
-  );
-
-  readonly hasError = computed(() => !!this.matchesResource.error() || !!this.eventsResource.error());
+  readonly hasError = computed(() => !!this.matchesResource.error());
 
   reload(): void {
     this.matchesResource.reload();
-    this.eventsResource.reload();
-  }
-
-  matchesWithEvents = computed<{match: MatchRecord; events: MatchEventRecord[]}[]>(() =>
-    this.eventsResource.value() ?? []
-  );
-}
+  }}
