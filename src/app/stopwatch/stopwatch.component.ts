@@ -34,12 +34,17 @@ export class StopwatchComponent {
     }
   }
 
-  /** Runs again from the given time without emitting a start, e.g. for a game resumed after a refresh. */
-  resumeFrom(elapsedMs: number): void {
+  /**
+   * Shows a live game's time without emitting a start, e.g. when its page is opened again: running from
+   * the given time, or stopped there when the game is paused (Start then continues it).
+   */
+  resumeFrom(elapsedMs: number, paused = false): void {
     if (this.running) return;
-    this.running = true;
     this.hasStarted = true;
     this.time = elapsedMs;
+    this.pausedTime = elapsedMs;
+    if (paused) return;
+    this.running = true;
     this.startTime = Date.now() - elapsedMs;
     this.interval = setInterval(() => this.updateTime(), 1000);
   }
@@ -52,6 +57,7 @@ export class StopwatchComponent {
     if (this.running) {
       this.running = false;
       clearInterval(this.interval);
+      this.updateTime(); // The last tick can be up to a second old
       this.pausedTime = this.time; // Save elapsed time
       this.timeStoppedEvent.emit();
     }

@@ -2,7 +2,6 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { Auth } from '@angular/fire/auth';
 import { MatchEventsApiService } from './match-events-api.service';
 import { PlayersService } from '../../players/players.service';
-import { AuditTrailService } from '../../audit-trail/services/audit-trail.service';
 import { PopupsService } from 'ui';
 import { MatchGoal, MatchRecord } from '../models/match-event.model';
 import { sortGoalsByTime } from '../utils/goal-time.util';
@@ -36,6 +35,10 @@ export interface LiveMatch {
   groupId: string;
   teamKeys: string[];
   startedAtMs: number;
+  /** When the timer was paused, null while it runs. Kept on this device only, so the game page shows it paused again. */
+  pausedAtMs: number | null;
+  /** Time spent in earlier pauses, so it isn't counted as played. */
+  pausedMs: number;
   sessionId?: string;
 }
 
@@ -46,7 +49,6 @@ export class MatchEventsManagerService {
   private matchEventsApiService = inject(MatchEventsApiService);
   private playersService = inject(PlayersService);
   private auth = inject(Auth);
-  private auditTrailService = inject(AuditTrailService);
   private popupsService = inject(PopupsService);
 
   getActorId(): string {
@@ -109,6 +111,18 @@ export class MatchEventsManagerService {
     }
   }
 
+  pauseLiveMatch(slot: number): void {
+    const liveMatch = this.liveMatches()[slot];
+    if (!liveMatch || liveMatch.pausedAtMs !== null) return;
+    this.setLiveMatch(slot, { ...liveMatch, pausedAtMs: Date.now() });
+  }
+
+  continueLiveMatch(slot: number): void {
+    const liveMatch = this.liveMatches()[slot];
+    if (!liveMatch || liveMatch.pausedAtMs === null) return;
+    this.setLiveMatch(slot, { ...liveMatch, pausedMs: liveMatch.pausedMs + Date.now() - liveMatch.pausedAtMs, pausedAtMs: null });
+  }
+
   /** Creates the live match for a game whose timer just started. Returns its id, or null when it couldn't start. */
   async startLiveMatch(options: StartMatchOptions): Promise<string | null> {
     const slot = options.slot ?? SINGLE_SLOT;
@@ -136,7 +150,7 @@ export class MatchEventsManagerService {
       if (mode === 'league' && options.sessionId) matchDoc.sessionId = options.sessionId;
 
       const id = await this.matchEventsApiService.createMatch(selectedGroup.id, matchDoc);
-      this.setLiveMatch(slot, { id, groupId: selectedGroup.id, teamKeys, startedAtMs: startedAt.getTime(), sessionId: matchDoc.sessionId });
+      this.setLiveMatch(slot, { id, groupId: selectedGroup.id, teamKeys, startedAtMs: startedAt.getTime(), pausedAtMs: null, pausedMs: 0, sessionId: matchDoc.sessionId });
       this.liveMode.set(mode);
       return id;
     } catch (e) {
@@ -155,6 +169,8 @@ export class MatchEventsManagerService {
         groupId,
         teamKeys: match.teamKeys,
         startedAtMs: match.startedAt.toMillis(),
+        pausedAtMs: null,
+        pausedMs: 0,
         sessionId: match.sessionId
       });
     }
@@ -235,21 +251,8 @@ export class MatchEventsManagerService {
     });
     this.setLiveMatch(slot, null);
 
-    // The audit trail is kept per selected group, so it would land in the wrong group's trail.
-    if (this.playersService.selectedGroup()?.id !== groupId) return false;
-
-    // The match is saved by now. The audit trail goes to localStorage, which can throw (full or blocked),
-    // and that must not make the caller report the game as still live.
-    try {
-      if (gameDetails.gameStatus === 'decided') {
-        this.auditTrailService.addAuditTrail(`winner: ${gameDetails.winner} - loser: ${gameDetails.loser}`);
-      } else {
-        this.auditTrailService.addAuditTrail(`draw: ${gameDetails.winner} - ${gameDetails.loser}`);
-      }
-    } catch (e) {
-      console.error(`Failed to add the audit trail for match ${matchId}:`, e);
-    }
-    return true;
+    // The caller's follow-ups act on the selected group, so they are skipped when it changed while End was saving.
+    return this.playersService.selectedGroup()?.id === groupId;
   }
 
   /** Saves a match edited on Match Events, with its goals in match order. */

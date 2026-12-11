@@ -63,6 +63,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+.paused {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
 @keyframes live-pulse {
   50% {
     opacity: 0.3;

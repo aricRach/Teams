@@ -15,7 +15,7 @@
 
   @if (showTimer()) {
   <app-stopwatch [disabled]="!ready()" [disabledTooltip]="'Assign 2 teams with players to this game'"
-    (timeStartEvent)="start.emit()" (timeResetEvent)="reset.emit()" (timeEndEvent)="end.emit()" />
+    (timeStartEvent)="start.emit()" (timeStoppedEvent)="pause.emit()" (timeResetEvent)="reset.emit()" (timeEndEvent)="end.emit()" />
   }
 
   @if (squadFor(teamKeys()[0]).length || squadFor(teamKeys()[1]).length) {

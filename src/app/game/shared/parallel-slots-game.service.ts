@@ -21,7 +21,7 @@ export interface SlotViewModel {
   teamKeys: string[];
   ready: boolean;
   live: boolean;
-  startedAtMs: number | null;
+  liveMatch: LiveMatch | null;
   score: Record<string, number>;
   scorers: PanelScorer[];
 }
@@ -156,7 +156,7 @@ export abstract class ParallelSlotsGameService {
       teamKeys: this.slotTeams(slot),
       ready: this.slotReady(slot),
       live: this.slotLive(slot),
-      startedAtMs: this.matchEvents.liveMatchesBySlot()[slot]?.startedAtMs ?? null,
+      liveMatch: this.matchEvents.liveMatchesBySlot()[slot] ?? null,
       score: this.score(slot),
       scorers: this.scorers(slot)
     }))
@@ -279,9 +279,12 @@ export abstract class ParallelSlotsGameService {
   }
 
   async startGame(slot: number): Promise<boolean> {
-    // Resuming after a local Pause re-fires the same start event; the match is
+    // Continuing after a Pause re-fires the same start event; the match is
     // already live server-side, so treat it as a successful resume, not a failed start.
-    if (this.slotLive(slot)) return true;
+    if (this.slotLive(slot)) {
+      this.matchEvents.continueLiveMatch(slot);
+      return true;
+    }
     if (!this.slotReady(slot)) return false;
 
     const otherSlot = this.slots.find(s => s !== slot);
@@ -307,6 +310,10 @@ export abstract class ParallelSlotsGameService {
     void this.playersService.savePlayers.run(undefined, true);
     this.activeSlot.set(slot);
     return true;
+  }
+
+  pauseGame(slot: number): void {
+    this.matchEvents.pauseLiveMatch(slot);
   }
 
   /** Returns false when the game could not be ended and the slot is still playing. */

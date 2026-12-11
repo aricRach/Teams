@@ -6,6 +6,9 @@
         <span class="game-label">{{ liveGame.label }}</span>
         <span class="teams">{{ liveGame.teams }}</span>
         <span class="time">{{ liveGame.time }}</span>
+        @if (liveGame.paused) {
+          <span class="paused">Paused</span>
+        }
       </span>
     }
   </a>

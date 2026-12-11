@@ -1,5 +1,6 @@
 import { LiveMatch } from '../../match-event-manager/services/match-events-manager.service';
 import { formatElapsedMsAsMmSs } from '../../match-event-manager/utils/timer-display';
+import { liveMatchElapsedMs } from '../../match-event-manager/utils/live-match-elapsed.util';
 import { teamDisplayName } from '../../utils/team-label.util';
 
 export interface LiveGameSummary {
@@ -8,9 +9,10 @@ export interface LiveGameSummary {
   label: string;
   teams: string;
   time: string;
+  paused: boolean;
 }
 
-/** One line per live game for the live game bar: its teams and the time since it started. */
+/** One line per live game for the live game bar: its teams and the time played, which stops while paused. */
 export function buildLiveGameSummaries(
   liveMatchesBySlot: Record<number, LiveMatch>,
   teamAliases: Record<string, string>,
@@ -23,7 +25,8 @@ export function buildLiveGameSummaries(
       slot,
       label: slots.length > 1 ? `G${slot}` : '',
       teams: liveMatch.teamKeys.map(teamKey => teamDisplayName(teamKey, teamAliases[teamKey])).join(' vs '),
-      time: formatElapsedMsAsMmSs(Math.max(0, nowMs - liveMatch.startedAtMs)),
+      time: formatElapsedMsAsMmSs(liveMatchElapsedMs(liveMatch, nowMs)),
+      paused: liveMatch.pausedAtMs !== null,
     };
   });
 }

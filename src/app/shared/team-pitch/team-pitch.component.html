@@ -6,6 +6,9 @@
         <span class="avatar-wrap">
           <app-player-avatar [name]="player.name" [photoUrl]="player.photoUrl" [size]="52" [ringColor]="color()"
             [rating]="showRating() ? player.rating ?? null : null" />
+          @if (player.isGuest) {
+            <span class="guest-badge">Guest</span>
+          }
           @if (player.id === captainId()) {
             <span class="captain-badge" title="Captain">C</span>
           }

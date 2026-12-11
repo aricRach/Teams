@@ -4,6 +4,8 @@ export interface TeamPitchPlayer {
   name: string;
   photoUrl?: string;
   rating?: number;
+  /** Gets a small "Guest" label on their avatar. */
+  isGuest?: boolean;
 }
 
 export interface PitchPlayerTap<T extends TeamPitchPlayer> {
