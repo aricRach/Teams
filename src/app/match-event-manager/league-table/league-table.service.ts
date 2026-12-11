@@ -12,7 +12,7 @@ export class LeagueTableService {
 
   private leagueMatches = computed<MatchRecord[]>(() =>
     this.allMatchData.completedMatches()
-      .filter(m => m.mode === 'league' && m.status === 'completed' && m.createdAt?.seconds)
+      .filter(m => m.mode === 'league' && m.createdAt?.seconds)
   );
 
   readonly availableDates = computed<string[]>(() => {

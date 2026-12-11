@@ -1,11 +1,8 @@
 import { Component, computed, inject, linkedSignal, input, signal } from '@angular/core';
 import { form, FormField, pattern, required } from '@angular/forms/signals';
-import { of } from 'rxjs';
-import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { PlayersService } from '../../players/players.service';
-import { MatchEventsApiService } from '../services/match-events-api.service';
 import { MatchEventsManagerService } from '../services/match-events-manager.service';
-import { Auth, authState } from '@angular/fire/auth';
+import { AllMatchDataService } from '../services/all-match-data.service';
 import { AutoCompleteComponent, PopupsService } from 'ui';
 import { DatePipe } from '@angular/common';
 import { elapsedMsToGameMinute, formatElapsedMsAsMmSs, GOAL_TIME_PATTERN, parseGoalTimeToMs, toDisplayMinute } from '../utils/timer-display';
@@ -32,17 +29,14 @@ import { timerMsAfterSameTimeGoals } from './utils/goal-order.util';
 })
 export class MatchEventsManagerComponent {
   private playersService = inject(PlayersService);
-  private matchEventsApi = inject(MatchEventsApiService);
   private matchEvents = inject(MatchEventsManagerService);
-  private auth = inject(Auth);
+  private allMatchData = inject(AllMatchDataService);
   private popupsService = inject(PopupsService);
   private datePipe = inject(DatePipe);
   protected matchLineupService = inject(MatchLineupService);
   protected matchDayVoidService = inject(MatchDayVoidService);
   protected matchDayFilterService = inject(MatchDayFilterService);
   protected addMatchService = inject(AddMatchService);
-
-  user = toSignal(authState(this.auth));
 
   // The teams on today's board, without the bench.
   playingTeamKeys = computed(() =>
@@ -55,18 +49,7 @@ export class MatchEventsManagerComponent {
   private matchTeamLabelOf = (teamKey: string | undefined | null, match: MatchRecord): string =>
     teamKey ? formatTeamLabel(teamKey, match.teamAliasSnapshot?.[teamKey]) : '';
 
-  private matchesResource = rxResource({
-    params: () => ({
-      groupId: this.playersService.selectedGroup()?.id,
-      user: this.user()
-    }),
-    stream: ({ params: { groupId, user } }) => {
-      if (!groupId || !user) return of([]);
-      return this.matchEventsApi.getMatches(groupId);
-    }
-  });
-
-  matches = computed(() => (this.matchesResource.value() ?? []) as MatchRecord[]);
+  matches = this.allMatchData.matches;
 
   matchOptions = computed(() => {
     return this.matchDayFilterService.dayMatches().map((match) => {

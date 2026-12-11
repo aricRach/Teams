@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import {Firestore} from '@angular/fire/firestore';
-import {addDoc, arrayUnion, collection, doc, getDocs, orderBy, query, serverTimestamp, updateDoc, where, writeBatch} from 'firebase/firestore';
+import {addDoc, arrayUnion, collection, doc, getDocs, orderBy, query, serverTimestamp, updateDoc, writeBatch} from 'firebase/firestore';
 import {collectionData, docData} from 'rxfire/firestore';
 import { Observable } from 'rxjs';
 import { MatchGoal, MatchRecord } from '../models/match-event.model';
@@ -11,25 +11,6 @@ import { deleteInBatches } from '../../shared/firestore/delete-in-batches';
 })
 export class MatchEventsApiService {
   private firestore = inject(Firestore);
-
-  async abandonAllLiveMatches(groupId: string): Promise<void> {
-    const matchesRef = collection(this.firestore, `groups/${groupId}/matches`);
-    const q = query(matchesRef, where('status', '==', 'live'));
-    const snap = await getDocs(q);
-    if (snap.empty) {
-      return;
-    }
-    const batch = writeBatch(this.firestore);
-    const endedAt = new Date();
-    snap.docs.forEach((d) => {
-      batch.update(d.ref, {
-        status: 'abandoned',
-        endedAt,
-        updatedAt: serverTimestamp()
-      });
-    });
-    await batch.commit();
-  }
 
   /** Deletes every match that is not live. Live matches are kept so a game in progress can still save its result. */
   async deleteAllFinishedMatches(groupId: string): Promise<void> {

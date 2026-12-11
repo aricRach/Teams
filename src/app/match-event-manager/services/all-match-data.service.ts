@@ -5,7 +5,7 @@ import {MatchRecord} from '../models/match-event.model';
 import {rxResource} from '@angular/core/rxjs-interop';
 import {of} from 'rxjs';
 
-/** Every completed match with its goals (saved on the match), for the statistics. */
+/** The group's matches (goals are saved on each match), live. Every page that lists matches reads them from here. */
 @Injectable({providedIn: 'root'})
 export class AllMatchDataService {
   private playersService = inject(PlayersService);
@@ -13,7 +13,7 @@ export class AllMatchDataService {
 
   private groupId = computed(() => this.playersService.selectedGroup()?.id);
 
-  matchesResource = rxResource({
+  private matchesResource = rxResource({
     params: () => ({groupId: this.groupId()}),
     stream: ({params}) => {
       if (!params.groupId) return of([]);
@@ -21,9 +21,11 @@ export class AllMatchDataService {
     }
   });
 
-  completedMatches = computed<MatchRecord[]>(() =>
-    ((this.matchesResource.value() as MatchRecord[]) || []).filter(m => m.status === 'completed')
-  );
+  /** Every match, newest first: live, completed, abandoned and voided. */
+  // value() throws while the resource is in error, so read it only when there is one.
+  readonly matches = computed<MatchRecord[]>(() => this.matchesResource.hasValue() ? this.matchesResource.value() : []);
+
+  readonly completedMatches = computed<MatchRecord[]>(() => this.matches().filter(match => match.status === 'completed'));
 
   readonly isInitialLoading = computed(() => this.matchesResource.isLoading() && !this.matchesResource.hasValue());
 
@@ -31,5 +33,4 @@ export class AllMatchDataService {
 
   reload(): void {
     this.matchesResource.reload();
-  }
-}
+  }}

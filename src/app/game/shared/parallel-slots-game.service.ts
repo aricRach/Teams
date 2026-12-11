@@ -228,15 +228,16 @@ export abstract class ParallelSlotsGameService {
   recordGoal(goal: { player: Player; teamKey: string }, elapsedMs: number): void {
     const slot = this.assignments()[goal.teamKey];
     if (!slot) return;
-    void this.matchEvents.recordPlayerGoalFromTimer(goal.player, goal.teamKey, elapsedMs, slot);
+    void this.matchEvents.recordLiveGoal({ type: 'player_goal', playerId: goal.player.id, teamKey: goal.teamKey }, elapsedMs, slot);
   }
 
+  // An own goal's teamKey is the team it counts for; its playerId is the player who conceded it.
   recordOwnGoal(concede: { player: Player; teamKey: string }, elapsedMs: number): void {
     const slot = this.assignments()[concede.teamKey];
     if (!slot) return;
     const beneficiary = this.slotTeams(slot).find((k) => k !== concede.teamKey);
     if (!beneficiary) return;
-    void this.matchEvents.recordOwnGoalFromTimer(concede.player, beneficiary, elapsedMs, slot);
+    void this.matchEvents.recordLiveGoal({ type: 'own_goal', playerId: concede.player.id, teamKey: beneficiary }, elapsedMs, slot);
   }
 
   slotTeams(slot: number): string[] {
@@ -291,7 +292,7 @@ export abstract class ParallelSlotsGameService {
 
     let matchId: string | null = null;
     try {
-      matchId = await this.matchEvents.onTimerStartedForMatch(this.startMatchOptions(slot));
+      matchId = await this.matchEvents.startLiveMatch(this.startMatchOptions(slot));
     } catch (e) {
       console.error('Failed to start match:', e);
     }

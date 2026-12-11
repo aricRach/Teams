@@ -1,13 +1,14 @@
 import {computed, inject, Injectable, linkedSignal} from '@angular/core';
 import {MatchRecord} from '../models/match-event.model';
 import {PlayersService} from '../../players/players.service';
+import {AllMatchDataService} from './all-match-data.service';
 import {PlayersApiService} from '../../players/players-api.service';
-import {MatchEventsApiService} from './match-events-api.service';
 import {ActivatedRoute, Router} from '@angular/router';
 import {rxResource} from '@angular/core/rxjs-interop';
 import {of, take} from 'rxjs';
 import {formatDateToString} from '../../utils/date-utils';
 import {PanelScorer} from '../../game/shared/game-slot-panel.component';
+import {buildPanelScorers} from '../utils/panel-scorers.util';
 
 export interface MatchPanelData {
   matchId: string;
@@ -19,14 +20,12 @@ export interface MatchPanelData {
   aliases: Record<string, string>;
   mode: 'single' | 'league';
 }
-import {formatTeamLabel} from '../../utils/team-label.util';
-import {buildPanelScorers} from '../utils/panel-scorers.util';
 
 @Injectable()
 export class MatchTimelineService {
 
   playersService = inject(PlayersService);
-  private matchEventsApi = inject(MatchEventsApiService);
+  private allMatchData = inject(AllMatchDataService);
   private playersApiService = inject(PlayersApiService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -63,16 +62,6 @@ export class MatchTimelineService {
       (playerId && nameMap.get(playerId)) || 'Goal';
 
     return matches.map((match: MatchRecord, index: number): MatchPanelData => {
-      const winnerName = match.winner
-        ? formatTeamLabel(match.winner, match.teamAliasSnapshot?.[match.winner])
-        : 'Team A';
-      const loserName = match.loser
-        ? formatTeamLabel(match.loser, match.teamAliasSnapshot?.[match.loser])
-        : 'Team B';
-      const isDraw = match.gameStatus === 'draw';
-      const winnerScore = match.wonTeamScore || 0;
-      const loserScore = match.loseTeamScore || 0;
-
       const teamKeys = [match.winner, match.loser].filter((k): k is string => !!k);
 
       const scorers = buildPanelScorers(match.goals ?? [], scorerName);
@@ -111,17 +100,9 @@ export class MatchTimelineService {
     },
   });
 
-  matchesResource = rxResource({
-    params: () => ({ groupId: this.groupId() }),
-    stream: ({ params }) => {
-      if (!params.groupId) return of([]);
-      return this.matchEventsApi.getMatches(params.groupId);
-    },
-  });
-
   availableDates = computed<string[]>(() => {
     const dates = new Set<string>();
-    this.completedMatches().forEach((match: MatchRecord) => {
+    this.allMatchData.completedMatches().forEach((match: MatchRecord) => {
       if (match.createdAt?.seconds) {
         dates.add(formatDateToString(new Date(match.createdAt.seconds * 1000)));
       }
@@ -132,26 +113,20 @@ export class MatchTimelineService {
   matchesForSelectedDate = computed(() => {
     const date = this.selectedDate();
     if (!date) return [];
-    return this.completedMatches().filter((m: MatchRecord) => {
+    return this.allMatchData.completedMatches().filter((m: MatchRecord) => {
       if (!m.createdAt?.seconds) return false;
       return formatDateToString(new Date(m.createdAt.seconds * 1000)) === date;
     });
   });
 
-  completedMatches = computed(() => {
-    return ((this.matchesResource.value() as MatchRecord[]) || []).filter(
-      (m: MatchRecord) => m.status === 'completed'
-    );
-  });
+  isLoading = this.allMatchData.isInitialLoading;
 
-  isLoading = computed(() => this.matchesResource.isLoading() && !this.matchesResource.hasValue());
-
-  hasError = computed(() => !!this.matchesResource.error());
+  hasError = this.allMatchData.hasError;
 
   hasNoMatches = computed(() => this.matchPanelsData().length === 0);
 
   reload(): void {
-    this.matchesResource.reload();
+    this.allMatchData.reload();
   }
 
   matchUrl(matchId: string): string {

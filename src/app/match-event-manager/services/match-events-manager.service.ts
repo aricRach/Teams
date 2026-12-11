@@ -62,8 +62,6 @@ export class MatchEventsManagerService {
 
   readonly liveMode = signal<'single' | 'league' | null>(null);
 
-  readonly liveMatchId = computed(() => this.liveMatchIdFor(SINGLE_SLOT));
-
   readonly hasAnyLiveMatch = computed(() => Object.keys(this.liveMatches()).length > 0);
 
   // All live games belong to one group: opening another group stops tracking them.
@@ -113,10 +111,8 @@ export class MatchEventsManagerService {
     }
   }
 
-  async onTimerStartedForMatch(slotOrOptions: number | StartMatchOptions = SINGLE_SLOT): Promise<string | null> {
-    const options: StartMatchOptions = typeof slotOrOptions === 'number'
-      ? { slot: slotOrOptions }
-      : slotOrOptions;
+  /** Creates the live match for a game whose timer just started. Returns its id, or null when it couldn't start. */
+  async startLiveMatch(options: StartMatchOptions): Promise<string | null> {
     const slot = options.slot ?? SINGLE_SLOT;
     const mode = options.mode ?? 'single';
 
@@ -191,16 +187,8 @@ export class MatchEventsManagerService {
     });
   }
 
-  recordPlayerGoalFromTimer(player: Player, teamKey: string, elapsedMs: number, slot = SINGLE_SLOT): Promise<void> {
-    return this.recordLiveGoal({ type: 'player_goal', playerId: player.id, teamKey }, elapsedMs, slot);
-  }
-
-  // An own goal's teamKey is the team it counts for; its playerId is the player who conceded it.
-  recordOwnGoalFromTimer(concedingPlayer: Player, beneficiaryTeamKey: string, elapsedMs: number, slot = SINGLE_SLOT): Promise<void> {
-    return this.recordLiveGoal({ type: 'own_goal', playerId: concedingPlayer.id, teamKey: beneficiaryTeamKey }, elapsedMs, slot);
-  }
-
-  private async recordLiveGoal(goal: Pick<MatchGoal, 'type' | 'playerId' | 'teamKey'>, elapsedMs: number, slot: number): Promise<void> {
+  /** Adds a goal to the live match on `slot`, at the timer's time. */
+  async recordLiveGoal(goal: Pick<MatchGoal, 'type' | 'playerId' | 'teamKey'>, elapsedMs: number, slot: number): Promise<void> {
     const groupId = this.playersService.selectedGroup()?.id;
     const matchId = this.liveMatchIdFor(slot);
     if (!groupId || !matchId) {
