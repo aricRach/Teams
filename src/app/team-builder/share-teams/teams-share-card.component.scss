@@ -80,18 +80,16 @@
   flex-direction: column;
   align-items: center;
   gap: 10px;
+  position: relative;
   width: 140px;
 }
 
-.share-avatar {
-  position: relative;
-}
-
-// Same label as on the team pitch, sized up for the 1080px image.
+// Same label as on the team pitch, sized up for the 1080px image. Placed on the player (out of the flow),
+// on the avatar's top-left corner: the 110px avatar is centred in the 140px player.
 .share-guest-badge {
   @include pitch.guest-badge;
   top: -6px;
-  left: -20px;
+  left: -4px;
   padding: 2px 10px;
   font-size: 18px;
 }

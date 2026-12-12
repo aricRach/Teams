@@ -9,12 +9,10 @@
             <div class="share-row">
               @for (player of row; track player.id) {
                 <div class="share-player">
-                  <span class="share-avatar">
-                    <app-player-avatar [name]="player.name" [photoUrl]="player.photoUrl" [ringColor]="team.color" [size]="104" />
-                    @if (player.isGuest) {
-                      <span class="share-guest-badge">Guest</span>
-                    }
-                  </span>
+                  <app-player-avatar [name]="player.name" [photoUrl]="player.photoUrl" [ringColor]="team.color" [size]="104" />
+                  @if (player.isGuest) {
+                    <span class="share-guest-badge">Guest</span>
+                  }
                   <span class="share-name">{{ player.name }}</span>
                 </div>
               }
