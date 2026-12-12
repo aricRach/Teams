@@ -83,6 +83,19 @@
   width: 140px;
 }
 
+.share-avatar {
+  position: relative;
+}
+
+// Same label as on the team pitch, sized up for the 1080px image.
+.share-guest-badge {
+  @include pitch.guest-badge;
+  top: -6px;
+  left: -20px;
+  padding: 2px 10px;
+  font-size: 18px;
+}
+
 .share-name {
   @include pitch.name-pill;
   padding: 4px 14px;
