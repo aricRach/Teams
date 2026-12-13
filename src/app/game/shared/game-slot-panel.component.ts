@@ -1,15 +1,31 @@
-import { Component, effect, input, output, viewChild } from '@angular/core';
+import { Component, computed, effect, input, output, signal, viewChild } from '@angular/core';
 import { StopwatchComponent } from '../../stopwatch/stopwatch.component';
 import { TeamLabelPipe } from '../../pipes/team-label.pipe';
 import { TeamColorDirective } from '../../directives/team-color.directive';
 import { LiveMatch } from '../../match-event-manager/services/match-events-manager.service';
 import { liveMatchElapsedMs } from '../../match-event-manager/utils/live-match-elapsed.util';
+import { MatchGoal } from '../../match-event-manager/models/match-event.model';
+
+export interface ScorerOption {
+  playerId: string;
+  name: string;
+}
 
 export interface PanelScorer {
   name: string;
   minute: number;
   teamKey: string;
   isOwnGoal?: boolean;
+  goal: MatchGoal;
+  // Who the goal can be given to instead: the rest of the scoring team (the conceding team for an own goal).
+  scorerOptions?: ScorerOption[];
+}
+
+type GoalMenuStep = 'menu' | 'pick' | 'confirm';
+
+// Identifies a goal across listener updates, which bring new goal objects.
+function goalKey(goal: MatchGoal): string {
+  return `${goal.type}|${goal.playerId}|${goal.teamKey}|${goal.timerMs}|${goal.recordedAt ?? ''}`;
 }
 
 @Component({
@@ -34,16 +50,24 @@ export class GameSlotPanelComponent {
   singleSlot = input(false);
   mode = input<'single' | 'league' | null>(null);
   squad = input<Record<string, string[]>>({});
+  /** True for a live game: tapping a scorer opens a menu to change the scorer or remove the goal. */
+  canEditGoals = input(false);
 
   start = output<void>();
   pause = output<void>();
   reset = output<void>();
   end = output<void>();
+  removeGoal = output<MatchGoal>();
+  changeScorer = output<{ goal: MatchGoal; playerId: string }>();
 
   /** The live game in this panel, so a page opened during it (or after a refresh) shows its time and pause. */
   liveMatch = input<LiveMatch | null>(null);
 
   readonly stopwatch = viewChild(StopwatchComponent);
+
+  // The goal whose menu is open, and which step of the menu it shows.
+  private readonly openGoalKey = signal<string | null>(null);
+  private readonly menuStep = signal<GoalMenuStep>('menu');
 
   constructor() {
     // A game started on this page already has a running (or paused) timer, so this only
@@ -65,5 +89,51 @@ export class GameSlotPanelComponent {
 
   squadFor(teamKey: string | undefined): string[] {
     return (teamKey && this.squad()[teamKey]) || [];
+  }
+
+  /** The goal being fixed. Null when the sheet is closed, the game ended, or the goal is gone. */
+  readonly openScorer = computed(() => {
+    const key = this.openGoalKey();
+    if (!key || !this.canEditGoals()) return null;
+    return this.scorers().find(scorer => goalKey(scorer.goal) === key) ?? null;
+  });
+
+  readonly goalMenuStep = this.menuStep.asReadonly();
+
+  readonly goalSheetTitle = computed(() => {
+    const scorer = this.openScorer();
+    if (!scorer) return '';
+    return `${scorer.name}${scorer.isOwnGoal ? ' (OG)' : ''} · ${scorer.minute}'`;
+  });
+
+  readonly pickScorerPrompt = computed(() =>
+    this.openScorer()?.isOwnGoal ? 'Who scored the own goal?' : 'Who scored?');
+
+  readonly showEditGoalsHint = computed(() => this.canEditGoals() && this.scorers().length > 0);
+
+  openGoalMenu(scorer: PanelScorer): void {
+    if (!this.canEditGoals()) return;
+    this.openGoalKey.set(goalKey(scorer.goal));
+    this.menuStep.set('menu');
+  }
+
+  showGoalMenuStep(step: GoalMenuStep): void {
+    this.menuStep.set(step);
+  }
+
+  closeGoalMenu(): void {
+    this.openGoalKey.set(null);
+  }
+
+  confirmRemoveGoal(): void {
+    const scorer = this.openScorer();
+    if (scorer) this.removeGoal.emit(scorer.goal);
+    this.closeGoalMenu();
+  }
+
+  pickScorer(playerId: string): void {
+    const scorer = this.openScorer();
+    if (scorer) this.changeScorer.emit({ goal: scorer.goal, playerId });
+    this.closeGoalMenu();
   }
 }

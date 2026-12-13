@@ -222,6 +222,13 @@ export class MatchEventsManagerService {
     }
   }
 
+  /** Saves the goals of the live match on `slot`, after one was removed or given to another player. */
+  async saveLiveGoals(slot: number, goals: MatchGoal[]): Promise<void> {
+    const liveMatch = this.liveMatches()[slot];
+    if (!liveMatch) throw new Error('The game is no longer live.');
+    await this.matchEventsApiService.setGoals(liveMatch.groupId, liveMatch.id, goals);
+  }
+
   /**
    * Saves the result of the live match on `slot`. Its goals are already on the match.
    * Returns false when the game's group is no longer the selected one (switched while End was saving),

@@ -3,6 +3,7 @@ import { PlayersDragDropTableComponent } from '../../players/players-drag-drop-t
 import { GameSlotPanelComponent } from './game-slot-panel.component';
 import { SlotViewModel } from './parallel-slots-game.service';
 import { Player, Statistics } from '../../players/models/player.model';
+import { MatchGoal } from '../../match-event-manager/models/match-event.model';
 
 @Component({
   selector: 'app-game-slots-board',
@@ -24,6 +25,8 @@ export class GameSlotsBoardComponent {
   assignments = input<Record<string, number>>({});
   matchIdByTeam = input<Record<string, string | null>>({});
   lockedTeamKeys = input<string[]>([]);
+  runningTeamKeys = input<string[]>([]);
+  liveGoalsByPlayer = input<Map<string, number>>(new Map());
   showRating = input(false);
   playerStatsMap = input<Map<string, Map<string, Statistics>>>(new Map());
 
@@ -34,6 +37,8 @@ export class GameSlotsBoardComponent {
   end = output<number>();
   recordGoal = output<{ player: Player; teamKey: string }>();
   recordOwnGoal = output<{ player: Player; teamKey: string }>();
+  removeGoal = output<{ slot: number; goal: MatchGoal }>();
+  changeScorer = output<{ slot: number; goal: MatchGoal; playerId: string }>();
   teamSlotChange = output<Record<string, number>>();
   dropPlayer = output<any>();
   renameTeam = output<{ teamKey: string; alias: string }>();

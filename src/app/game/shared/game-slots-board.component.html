@@ -16,7 +16,9 @@
   @for (vm of slotViewModels(); track vm.slot) {
   <app-game-slot-panel [slot]="vm.slot" [teamKeys]="vm.teamKeys" [ready]="vm.ready"
     [live]="vm.live" [liveMatch]="vm.liveMatch" [score]="vm.score" [scorers]="vm.scorers"
-    [aliases]="aliases()" [colors]="colors()" [singleSlot]="availableSlots().length === 1"
+    [aliases]="aliases()" [colors]="colors()" [singleSlot]="availableSlots().length === 1" [canEditGoals]="vm.canEditGoals"
+    (removeGoal)="removeGoal.emit({ slot: vm.slot, goal: $event })"
+    (changeScorer)="changeScorer.emit({ slot: vm.slot, goal: $event.goal, playerId: $event.playerId })"
     (start)="start.emit(vm.slot)" (pause)="pause.emit(vm.slot)" (reset)="reset.emit(vm.slot)" (end)="end.emit(vm.slot)" />
   }
 </div>
@@ -31,6 +33,8 @@
   [teamSlots]="assignments()"
   [matchIdByTeam]="matchIdByTeam()"
   [lockedTeamKeys]="lockedTeamKeys()"
+  [runningTeamKeys]="runningTeamKeys()"
+  [liveGoalsByPlayer]="liveGoalsByPlayer()"
   [enableShowRatings]="showRating()"
   [playerStatsMap]="playerStatsMap()"
   (recordGoalEvent)="recordGoal.emit($event)"

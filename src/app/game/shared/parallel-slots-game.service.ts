@@ -11,7 +11,10 @@ import { AllMatchDataService } from '../../match-event-manager/services/all-matc
 import { GameService } from '../game.service';
 import { Player } from '../../players/models/player.model';
 import { MatchGoal, MatchRecord } from '../../match-event-manager/models/match-event.model';
-import { PanelScorer } from './game-slot-panel.component';
+import { PanelScorer, ScorerOption } from './game-slot-panel.component';
+import { scorerTeamKey, withoutGoal, withScorer } from './utils/live-goal-edit.util';
+import { countPlayerGoals } from './utils/player-goal-count.util';
+import { createMutation } from '../../shared/optimistic/run-optimistic';
 import { collapseExtraTeams } from '../../utils/collapse-extra-teams.util';
 import { computeGoalTally } from '../../match-event-manager/utils/scoring.util';
 import { buildPanelScorers } from '../../match-event-manager/utils/panel-scorers.util';
@@ -24,6 +27,8 @@ export interface SlotViewModel {
   liveMatch: LiveMatch | null;
   score: Record<string, number>;
   scorers: PanelScorer[];
+  // Goals can be fixed while the game is live, but not while End is saving its result.
+  canEditGoals: boolean;
 }
 
 @Injectable()
@@ -142,6 +147,15 @@ export abstract class ParallelSlotsGameService {
       .map(([teamKey]) => teamKey)
   );
 
+  // Teams in a game whose timer is running: their players can't be moved. A paused game's teams can,
+  // and whoever is in them when End is pressed gets the result.
+  readonly runningTeamKeys = computed<string[]>(() => {
+    const liveMatches = this.matchEvents.liveMatchesBySlot();
+    return Object.entries(this.assignments())
+      .filter(([, slot]) => liveMatches[slot] && liveMatches[slot].pausedAtMs === null)
+      .map(([teamKey]) => teamKey);
+  });
+
   readonly teams = computed(() =>
     collapseExtraTeams(this.playersService.getTeams(), this.teamCount())
   );
@@ -160,7 +174,8 @@ export abstract class ParallelSlotsGameService {
       live: this.slotLive(slot),
       liveMatch: this.matchEvents.liveMatchesBySlot()[slot] ?? null,
       score: this.score(slot),
-      scorers: this.scorers(slot)
+      scorers: this.scorers(slot),
+      canEditGoals: this.slotLive(slot) && !this.gameService.endGame.pending()
     }))
   );
 
@@ -199,6 +214,10 @@ export abstract class ParallelSlotsGameService {
     return liveMatch?.hasValue() ? liveMatch.value()?.goals ?? [] : [];
   }
 
+  /** Goals each player scored in the live games, for the goal modal's count. Follows removed and moved goals. */
+  readonly liveGoalsByPlayer = computed(() =>
+    countPlayerGoals(this.slots.flatMap(slot => this.goalsForSlot(slot))));
+
   // The scorers are on the board, so their names are there.
   private readonly playerNames = computed(() =>
     new Map(this.playersService.flattenPlayers(false, true).map(player => [player.id, player.name])));
@@ -211,7 +230,54 @@ export abstract class ParallelSlotsGameService {
   }
 
   scorers(slot: number): PanelScorer[] {
-    return buildPanelScorers(this.goalsForSlot(slot), this.scorerName);
+    const slotTeamKeys = this.slotTeams(slot);
+    return buildPanelScorers(this.goalsForSlot(slot), this.scorerName).map(scorer => ({
+      ...scorer,
+      scorerOptions: this.scorerOptions(scorer.goal, slotTeamKeys),
+    }));
+  }
+
+  // The players on the board in the team the goal can be credited to, other than its current scorer.
+  private scorerOptions(goal: MatchGoal, slotTeamKeys: string[]): ScorerOption[] {
+    const teamKey = scorerTeamKey(goal, slotTeamKeys);
+    const players: Player[] = (teamKey && this.teams()[teamKey]?.players) || [];
+    return players
+      .filter(player => player.id !== goal.playerId)
+      .map(player => ({ playerId: player.id, name: player.name }));
+  }
+
+  // The match listener shows the change right away (Firestore applies it locally first) and undoes it if the save fails.
+  private readonly saveGoals = createMutation({
+    run: (slot: number, goals: MatchGoal[], _errorMessage: string) => this.matchEvents.saveLiveGoals(slot, goals),
+    onError: (error, _slot, _goals, errorMessage) => {
+      console.error('Failed to save goals:', error);
+      this.popups.addErrorPopOut(errorMessage);
+    },
+  });
+
+  removeGoal(slot: number, goal: MatchGoal): void {
+    this.editGoals(slot, goals => withoutGoal(goals, goal), 'Could not remove the goal, so it was put back.');
+  }
+
+  changeScorer(slot: number, goal: MatchGoal, playerId: string): void {
+    this.editGoals(slot, goals => withScorer(goals, goal, playerId), 'Could not change the scorer, so it was changed back.');
+  }
+
+  // Edits the goals only when the listener holds the slot's current live match, so one match's goals
+  // are never written to another. `edit` returns null when the goal is no longer there.
+  private editGoals(slot: number, edit: (goals: MatchGoal[]) => MatchGoal[] | null, errorMessage: string): void {
+    const listened = this.liveMatchBySlot.get(slot);
+    const match = listened?.hasValue() ? listened.value() : undefined;
+    if (!match || match.id !== this.matchEvents.liveMatchIdFor(slot)) {
+      this.popups.addErrorPopOut('The match is still loading. Try again in a moment.');
+      return;
+    }
+    const goals = edit(match.goals ?? []);
+    if (!goals) {
+      this.popups.addErrorPopOut('That goal was already changed.');
+      return;
+    }
+    void this.saveGoals.run(slot, goals, errorMessage);
   }
 
   updateTeams(teams: any): void {
