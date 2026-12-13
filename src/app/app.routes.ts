@@ -83,7 +83,7 @@ export const routes: Routes = [
           {
             path: 'table',
             loadComponent: () => import('./players-statistics-table/players-statistics-table.component').then(m => m.PlayersStatisticsTableComponent),
-            data: { breadcrumb: 'Table' },
+            data: { breadcrumb: 'Overview' },
           },
           {
             path: 'team-of-the-week',

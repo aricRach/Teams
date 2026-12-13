@@ -43,7 +43,7 @@ export class StatisticsService {
     return [
       {
         link: 'table',
-        title: 'Table',
+        title: 'Overview',
         tooltip: '',
         isDisabled: false,
       },
