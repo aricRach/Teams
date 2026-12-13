@@ -1,5 +1,6 @@
 import {ApplicationConfig, inject, provideAppInitializer, provideZoneChangeDetection} from '@angular/core';
-import {provideRouter, withComponentInputBinding, withHashLocation, withRouterConfig} from '@angular/router';
+import {provideRouter, withComponentInputBinding, withHashLocation, withNavigationErrorHandler, withRouterConfig} from '@angular/router';
+import {reloadOnChunkLoadError} from './chunk-load-error.handler';
 import '../app/shared/chart.config';
 
 import { routes } from './app.routes';
@@ -24,7 +25,8 @@ export const appConfig: ApplicationConfig = {
       withHashLocation(),
       withRouterConfig({
         onSameUrlNavigation: 'reload'
-      })
+      }),
+      withNavigationErrorHandler(reloadOnChunkLoadError),
     ),
     provideFirebaseApp(() => initializeApp(environment.firebase)),
     provideFirestore(() => getFirestore()),
