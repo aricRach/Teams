@@ -1,7 +1,7 @@
 import {MatchRecord} from '../../models/match-event.model';
 import {compareStandingsRows, computeStandings, StandingsRow} from '../../../game/league-standings/standings.util';
 import {formatDateToString} from '../../../utils/date-utils';
-import {formatTeamLabel} from '../../../utils/team-label.util';
+import {defaultTeamLetter} from '../../../utils/team-label.util';
 
 export interface DayTableCells {
   position: number;
@@ -61,7 +61,8 @@ export function buildDayTable(finishedMatches: MatchRecord[], match: MatchRecord
     const movement = rankAfter < rankBefore ? 'up' : rankAfter > rankBefore ? 'down' : null;
     return {
       teamKey,
-      label: formatTeamLabel(teamKey, aliases.get(teamKey) ?? currentAliases[teamKey]),
+      // The table is narrow: just the name, the letter only for a team without one.
+      label: (aliases.get(teamKey) ?? currentAliases[teamKey])?.trim() || defaultTeamLetter(teamKey),
       rowKey: `${match.id}-${teamKey}`,
       rankBefore,
       rankAfter,
