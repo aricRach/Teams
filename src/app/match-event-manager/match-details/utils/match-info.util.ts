@@ -4,15 +4,24 @@ import {MatchRecord} from '../../models/match-event.model';
 const MAX_REALISTIC_MINUTES = 180;
 
 /**
- * Small facts shown under the score: "⏱ 14 min" and "League" or "Single game".
- * The time is left out when it isn't real: games added afterwards start and end at the same moment.
+ * Small facts shown under the score: "🕒 20:15", "⏱ 14 min" and "League" or "Single game".
+ * The times are left out when they aren't real: games added afterwards start and end at the same moment.
  */
 export function buildMatchInfo(match: MatchRecord): string[] {
   const info: string[] = [];
+  const kickoff = kickoffTime(match);
+  if (kickoff) info.push(`🕒 ${kickoff}`);
   const minutes = playedMinutes(match);
   if (minutes) info.push(`⏱ ${minutes} min`);
   info.push(match.mode === 'league' ? 'League' : 'Single game');
   return info;
+}
+
+/** When Start was pressed, e.g. "20:15". Also shown for a game still being played (no end yet). */
+function kickoffTime(match: MatchRecord): string | null {
+  const startedAt = toMillis(match.startedAt);
+  if (startedAt === null || startedAt === toMillis(match.endedAt)) return null;
+  return new Date(startedAt).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
 }
 
 function playedMinutes(match: MatchRecord): number | null {
