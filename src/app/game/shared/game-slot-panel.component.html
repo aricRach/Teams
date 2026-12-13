@@ -37,15 +37,19 @@
   <div class="scorers">
     <ul class="scorers-col home">
       @for (s of scorersFor(teamKeys()[0]); track $index) {
-      <li>{{ s.name }}@if (s.isOwnGoal) {<span class="og-tag"> (OG)</span>}<span class="minute"> {{ s.minute }}'</span></li>
+      <li [class.editable]="canEditGoals()" (click)="openGoalMenu(s)">{{ s.name }}@if (s.isOwnGoal) {<span class="og-tag"> (OG)</span>}<span class="minute"> {{ s.minute }}'</span></li>
       }
     </ul>
     <ul class="scorers-col away">
       @for (s of scorersFor(teamKeys()[1]); track $index) {
-      <li><span class="minute">{{ s.minute }}' </span>{{ s.name }}@if (s.isOwnGoal) {<span class="og-tag"> (OG)</span>}</li>
+      <li [class.editable]="canEditGoals()" (click)="openGoalMenu(s)"><span class="minute">{{ s.minute }}' </span>{{ s.name }}@if (s.isOwnGoal) {<span class="og-tag"> (OG)</span>}</li>
       }
     </ul>
   </div>
+  }
+
+  @if (showEditGoalsHint()) {
+  <p class="edit-goals-hint">Tap a goal to change the scorer or remove it.</p>
   }
   } @else {
   @if (singleSlot()) {
@@ -55,3 +59,30 @@
   }
   }
 </div>
+
+<!-- A sheet at the bottom of the screen: easy to tap on a phone, and capped in width on a desktop. -->
+@if (openScorer()) {
+<div class="goal-sheet-backdrop" (click)="closeGoalMenu()"></div>
+<div class="goal-sheet" role="dialog" aria-label="Fix goal">
+  <p class="goal-sheet-title">{{ goalSheetTitle() }}</p>
+  @switch (goalMenuStep()) {
+  @case ('menu') {
+  <button type="button" class="sheet-action" [disabled]="!openScorer()?.scorerOptions?.length" (click)="showGoalMenuStep('pick')">Change scorer</button>
+  <button type="button" class="sheet-action danger" (click)="showGoalMenuStep('confirm')">Remove goal</button>
+  }
+  @case ('pick') {
+  <p class="goal-sheet-prompt">{{ pickScorerPrompt() }}</p>
+  <div class="scorer-options">
+    @for (option of openScorer()?.scorerOptions; track option.playerId) {
+    <button type="button" class="sheet-action" (click)="pickScorer(option.playerId)">{{ option.name }}</button>
+    }
+  </div>
+  }
+  @case ('confirm') {
+  <p class="goal-sheet-prompt">Remove this goal? The score will change.</p>
+  <button type="button" class="sheet-action danger-solid" (click)="confirmRemoveGoal()">Remove goal</button>
+  }
+  }
+  <button type="button" class="sheet-action cancel" (click)="closeGoalMenu()">Cancel</button>
+</div>
+}

@@ -12,6 +12,7 @@ import {TeamLabelPipe} from '../../pipes/team-label.pipe';
 import {TEAM_ALIAS_MAX_LENGTH, teamColorStyle} from '../../utils/team-label.util';
 import {TeamColorPickerComponent} from '../../shared/team-color-picker/team-color-picker.component';
 import {averageRating, totalRating} from '../../utils/team-rating.util';
+import {PopupsService} from 'ui';
 
 @Component({
   selector: 'app-players-drag-drop-table',
@@ -24,6 +25,7 @@ import {averageRating, totalRating} from '../../utils/team-rating.util';
 export class PlayersDragDropTableComponent {
 
   playersDragDropTableService = inject(PlayersDragDropTableService);
+  private popupsService = inject(PopupsService);
   isLocked = input.required();
   dateStatistics = input<string>();
   clonedTeams = input<any>();
@@ -43,10 +45,8 @@ export class PlayersDragDropTableComponent {
   teamSlotChange = output<Record<string, number>>();
   matchIdByTeam = input<Record<string, string | null>>({});
   lockedTeamKeys = input<string[]>([]);
-
-  private liveMatchKey = computed(() =>
-    Object.values(this.matchIdByTeam()).filter(Boolean).sort().join(',')
-  );
+  /** Teams in a game whose timer is running: players can't be dragged into or out of them. A paused game's teams can be changed. */
+  runningTeamKeys = input<string[]>([]);
 
   setGoalModalData = signal<GoalModalEvent>({} as GoalModalEvent);
 
@@ -56,16 +56,13 @@ export class PlayersDragDropTableComponent {
     maxLength(fields.alias, TEAM_ALIAS_MAX_LENGTH);
   });
 
-  liveSessionGoals = linkedSignal<Map<string, number>>(() => {
-    this.currentMatchId();
-    this.liveMatchKey();
-    return new Map();
-  });
+  /** Goals each player scored in the live games, from the matches themselves, so removed or moved goals count right. */
+  liveGoalsByPlayer = input<Map<string, number>>(new Map());
 
   getGoalModalDataByPlayer = linkedSignal(() => {
     const playerId = this.setGoalModalData().player?.id ?? '';
     return (this.playerStatsMap().get(playerId)?.get(currentDate)?.goals || 0)
-         + (this.liveSessionGoals().get(playerId) || 0);
+         + (this.liveGoalsByPlayer().get(playerId) || 0);
   });
   isGoalIncreased = computed(() => {
     return this.getGoalModalDataByPlayer() >= this.originalGoals() + 1
@@ -73,7 +70,7 @@ export class PlayersDragDropTableComponent {
   originalGoals = linkedSignal(() => {
     const playerId = this.setGoalModalData().player?.id ?? '';
     return (this.playerStatsMap().get(playerId)?.get(currentDate)?.goals || 0)
-         + (this.liveSessionGoals().get(playerId) || 0);
+         + (this.liveGoalsByPlayer().get(playerId) || 0);
   });
   isSetGoalModalVisible = signal(false);
 
@@ -136,14 +133,14 @@ export class PlayersDragDropTableComponent {
     this.teamSlotChange.emit(current);
   }
 
-  // Picking teams for a game depends only on the team not being in a running game,
+  // Picking teams for a game depends only on the team not being in a live game (running or paused),
   // not on the drag-and-drop lock.
   isTeamInLiveGame(teamKey: string): boolean {
     return this.lockedTeamKeys().includes(teamKey);
   }
 
   isTeamLocked(teamKey: string): boolean {
-    return !!this.isLocked() || this.lockedTeamKeys().includes(teamKey);
+    return !!this.isLocked() || this.runningTeamKeys().includes(teamKey);
   }
 
   isGoalTaggingEnabled(teamKey: string): boolean {
@@ -181,6 +178,11 @@ export class PlayersDragDropTableComponent {
       const fromPlayers: Player[] = teams[fromKey].players;
       const fromIndex = fromPlayers.findIndex(p => p.id === player.id);
       if (fromIndex === -1) return;
+      // A paused game's team can change players, but it can't be emptied: End would give its result to nobody.
+      if (fromPlayers.length === 1 && this.isTeamInLiveGame(fromKey)) {
+        this.popupsService.addErrorPopOut('A team in a game needs at least one player.');
+        return;
+      }
       fromPlayers.splice(fromIndex, 1);
       const toPlayers: Player[] = teams[toKey].players;
       toPlayers.splice(toKey === this.benchKey ? toPlayers.length : event.currentIndex, 0, player);
@@ -230,16 +232,12 @@ export class PlayersDragDropTableComponent {
     const { player, team: teamKey } = this.setGoalModalData();
     if (player) {
       this.recordGoalEvent.emit({player, teamKey});
-      const updated = new Map(this.liveSessionGoals());
-      updated.set(player.id, (updated.get(player.id) || 0) + 1);
-      this.liveSessionGoals.set(updated);
     }
     this.closeSetGoalModal();
   }
 
   setOwnGoal() {
     const { player, team: teamKey } = this.setGoalModalData();
-    // No liveSessionGoals bump - an own goal must not credit the conceding player.
     if (player) {
       this.recordOwnGoalEvent.emit({player, teamKey});
     }

@@ -10,5 +10,6 @@ export function buildPanelScorers(goals: MatchGoal[], nameOf: (playerId: string)
     minute: displayMinute(goal.timerMs),
     teamKey: goal.teamKey,
     isOwnGoal: goal.type === 'own_goal',
+    goal,
   }));
 }

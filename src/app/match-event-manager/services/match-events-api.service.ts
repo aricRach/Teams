@@ -64,6 +64,12 @@ export class MatchEventsApiService {
     });
   }
 
+  /** Replaces a live match's goals, e.g. after a goal was removed or given to another player. */
+  async setGoals(groupId: string, matchId: string, goals: MatchGoal[]): Promise<void> {
+    const ref = doc(this.firestore, `groups/${groupId}/matches/${matchId}`);
+    await updateDoc(ref, { goals, updatedAt: serverTimestamp() });
+  }
+
   getMatches(groupId: string): Observable<MatchRecord[]> {
     const matchesRef = collection(this.firestore, `groups/${groupId}/matches`);
     const q = query(matchesRef, orderBy('createdAt', 'desc'));
