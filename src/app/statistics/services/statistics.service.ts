@@ -70,7 +70,7 @@ export class StatisticsService {
   playersService = inject(PlayersService);
   router = inject(Router);
 
-  showGuests = signal(true);
+  showGuests = signal(false);
 
   private currentUrl = toSignal(
     this.router.events.pipe(
