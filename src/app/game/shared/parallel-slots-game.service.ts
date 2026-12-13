@@ -46,16 +46,18 @@ export abstract class ParallelSlotsGameService {
   protected constructor(readonly slots: readonly number[], defaultMatchCount: 1 | 2 = 2) {
     this.matchCount = signal(defaultMatchCount);
     this.activeSlot.set(this.slots[0]);
-    this.liveMatchBySlot = new Map(this.slots.map(slot => [
-      slot,
-      rxResource({
-        params: () => ({ groupId: this.groupId(), matchId: this.matchEvents.liveMatchIdFor(slot) }),
+    this.liveMatchBySlot = new Map(this.slots.map(slot => {
+      // Only the id: liveMatchIdFor reads the whole live match, so a pause would otherwise
+      // restart the listener and clear the score until Firestore answers again.
+      const matchId = computed(() => this.matchEvents.liveMatchIdFor(slot));
+      return [slot, rxResource({
+        params: () => ({ groupId: this.groupId(), matchId: matchId() }),
         stream: ({ params }) =>
           params.groupId && params.matchId
             ? this.matchesApi.getMatch(params.groupId, params.matchId)
             : of(undefined)
-      })
-    ]));
+      })] as const;
+    }));
     // An effect because games can be resumed while this page is open, and `assignments` is user-edited state
     // that many methods write to, so it can't be a computed. untracked: it reads and writes assignments itself.
     effect(() => {
