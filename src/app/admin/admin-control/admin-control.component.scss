@@ -100,7 +100,9 @@ small {
   display: flex;
   gap: var(--space-2);
 
+  // A text input with dots instead of type="password", so the browser doesn't offer to save the code.
   input {
+    -webkit-text-security: disc;
     flex: 1;
     min-width: 0;
     padding: var(--space-2);

@@ -8,7 +8,7 @@ import {PlayersApiService} from '../../players/players-api.service';
 import {createMutation} from '../../shared/optimistic/run-optimistic';
 import {MatchEventsApiService} from '../../match-event-manager/services/match-events-api.service';
 
-const ADMIN_CODE = '2626';
+import {ADMIN_CODE} from '../admin-code';
 
 /** State and actions of the Admin Control dialog. The saved settings live in the shared AdminControlService. */
 @Injectable()
@@ -46,7 +46,6 @@ export class AdminControlDialogService {
 
   settingsForm = new FormGroup({
     showRating: new FormControl(false),
-    showProtectedPages: new FormControl(false),
   });
 
   saveSettings() {
