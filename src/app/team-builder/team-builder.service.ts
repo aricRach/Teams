@@ -1,4 +1,4 @@
-import {computed, DestroyRef, inject, Injectable, signal} from '@angular/core';
+import {computed, DestroyRef, inject, Injectable, linkedSignal, signal} from '@angular/core';
 import {Router} from '@angular/router';
 import {PlayersService} from '../players/players.service';
 import {Player, TeamsOptions} from '../players/models/player.model';
@@ -11,6 +11,7 @@ import {computeBalanceMeter} from '../utils/balance-meter.util';
 import {averageRating, totalRating} from '../utils/team-rating.util';
 import {PlayersDragDropTableService} from '../players/players-drag-drop-table/players-drag-drop-table.service';
 import {PopupsService} from 'ui';
+import {AdminControlService} from '../user/admin-control.service';
 import {createMutation} from '../shared/optimistic/run-optimistic';
 import {TeamBuilderApiService} from './team-builder-api.service';
 import {filterPlayersByName} from '../utils/player-name-search.util';
@@ -32,6 +33,7 @@ export class TeamBuilderService {
   private router = inject(Router);
   private teamBuilderApiService = inject(TeamBuilderApiService);
   private popupsService = inject(PopupsService);
+  private adminControlService = inject(AdminControlService);
   // Reuses the existing balance algorithm and attack/defense scores.
   private balanceService = inject(PlayersDragDropTableService);
 
@@ -50,8 +52,8 @@ export class TeamBuilderService {
 
   readonly teams = computed(() => collapseExtraTeams(this.playersService.getTeams(), this.teamCount()));
   readonly playerStatsMap = computed(() => this.computedStatsService.statsMap());
-  // Page-only toggle: doesn't change the admin "show rating" setting used elsewhere.
-  readonly showRating = signal(false);
+  // Starts from the admin "show rating" setting; the page button can change it here only, without touching that setting.
+  readonly showRating = linkedSignal(() => !!this.adminControlService.getAdminControl().showRating);
   readonly ratingsButtonLabel = computed(() => this.showRating() ? 'Hide ratings' : 'Show ratings');
 
   toggleRatings(): void {

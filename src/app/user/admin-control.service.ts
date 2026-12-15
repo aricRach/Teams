@@ -2,7 +2,6 @@ import {computed, Injectable, signal} from '@angular/core';
 
 export interface AdminControl {
   showRating: boolean;
-  showProtectedPages: boolean;
 }
 @Injectable({
   providedIn: 'root'

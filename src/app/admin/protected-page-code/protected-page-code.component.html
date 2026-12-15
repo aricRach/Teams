@@ -1,0 +1,15 @@
+<form class="protected-page-code" [formGroup]="protectedPageCodeService.codeForm" (ngSubmit)="protectedPageCodeService.submitCode()">
+  <h2>Protected page</h2>
+  <small>Enter the admin code to open this page.</small>
+  <input
+    type="text"
+    inputmode="numeric"
+    autocomplete="off"
+    aria-label="Admin code"
+    placeholder="Admin code"
+    formControlName="code">
+  <div class="actions">
+    <button type="button" class="text-btn" (click)="protectedPageCodeService.cancel()">Cancel</button>
+    <button type="submit" class="submit-btn active-btn" [disabled]="protectedPageCodeService.codeForm.invalid">Open</button>
+  </div>
+</form>

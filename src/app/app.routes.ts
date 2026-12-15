@@ -14,7 +14,7 @@ import {fantasyAllUsersPicksResolver} from './fantasy/resolvers/fantasy-all-user
 import {exitFormGuard} from './guards/exit-form.guard';
 import {unsavedTeamsGuard} from './team-builder/unsaved-teams.guard';
 import {exitFantasyDraftGuard} from './fantasy/guards/exit-fantasy-draft.guard';
-import {adminControlGuard} from './guards/admin-control.guard';
+import {protectedPageGuard} from './guards/protected-page.guard';
 import {inactivePlayersResolver} from './manage-players/resolvers/inactive-players.resolver';
 import {getSpecificGroupPlayersResolver} from './resolvers/get-specific-group-players.resolver';
 import {superAdminGuard} from './guards/super-admin.guard';
@@ -171,7 +171,7 @@ export const routes: Routes = [
               {
                 path: 'edit-player',
                 loadComponent: () => import('./manage-players/edit-player/edit-player.component').then(m => m.EditPlayerComponent),
-                canActivate: [groupAdminGuard, adminControlGuard],
+                canActivate: [groupAdminGuard, protectedPageGuard],
                 canDeactivate: [exitFormGuard],
                 data: { breadcrumb: 'Edit Player' },
               },
@@ -195,7 +195,7 @@ export const routes: Routes = [
               import('./manage-players/community-ratings/community-ratings.component').then(
                 (m) => m.CommunityRatingsComponent
               ),
-            canActivate: [groupAdminGuard, adminControlGuard],
+            canActivate: [groupAdminGuard, protectedPageGuard],
             data: { breadcrumb: 'Community Ratings' },
           },
         ]

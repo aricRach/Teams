@@ -24,14 +24,6 @@
           <input type="checkbox" formControlName="showRating" />
         </label>
 
-        <label class="toggle-row">
-          <span>
-            <b>Show protected pages</b>
-            <small>Edit Player and Community Ratings</small>
-          </span>
-          <input type="checkbox" formControlName="showProtectedPages" />
-        </label>
-
         <div class="actions">
           <button type="button" class="text-btn" (click)="adminControlDialogService.toggleAllSettings()">Toggle all</button>
           <button type="submit" class="submit-btn active-btn">Save</button>
@@ -42,7 +34,7 @@
         <small>Enter the admin code to change these settings.</small>
         <div class="code-row">
           <input
-            type="password"
+            type="text"
             inputmode="numeric"
             autocomplete="off"
             aria-label="Admin code"
