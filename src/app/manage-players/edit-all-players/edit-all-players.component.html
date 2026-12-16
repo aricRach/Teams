@@ -1,0 +1,28 @@
+<app-form-layout heading="Edit All Players" [wide]="true">
+  @if (editAllPlayersService.guestCount()) {
+    <div class="table-toolbar">
+      <button type="button" class="active-btn action-btn" [attr.aria-pressed]="editAllPlayersService.hideGuests()"
+              (click)="editAllPlayersService.toggleHideGuests()">{{ editAllPlayersService.hideGuestsLabel() }}</button>
+    </div>
+  }
+
+  @if (editAllPlayersService.savedPlayers().length) {
+    <form id="edit-all-players-form" [formGroup]="editAllPlayersService.form()" (ngSubmit)="editAllPlayersService.save()">
+      <!-- Locked while saving: the save rebuilds the table, which would drop anything typed meanwhile. -->
+      <fieldset class="save-lock" [disabled]="editAllPlayersService.saveChanges.pending()">
+        <app-players-table
+          [rows]="editAllPlayersService.rows()"
+          guestColumn="readonly"
+          [showAvatar]="true"
+          [hideGuests]="editAllPlayersService.hideGuests()"
+          [changedRowIds]="editAllPlayersService.changedRowIds()" />
+      </fieldset>
+    </form>
+  } @else {
+    <p>No active players yet.</p>
+  }
+
+  <button form-actions form="edit-all-players-form" class="active-btn submit-btn" type="submit"
+          [disabled]="!editAllPlayersService.canSave() || editAllPlayersService.saveChanges.pending()"
+          [class.is-pending]="editAllPlayersService.saveChanges.pending()">Save</button>
+</app-form-layout>

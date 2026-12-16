@@ -1,0 +1,12 @@
+.table-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-3);
+}
+
+.save-lock {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}

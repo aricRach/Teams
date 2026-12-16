@@ -1,0 +1,69 @@
+<div class="table-container">
+  <table>
+    <thead>
+    <tr>
+      @if (showAvatar()) {
+        <th class="avatar"></th>
+      }
+      <th class="required">Name</th>
+      <th class="required">Rating</th>
+      <th>Email</th>
+      <th>Guest</th>
+      @if (allowAddRemoveRows()) {
+        <th></th>
+      }
+    </tr>
+    </thead>
+
+    <tbody>
+      @for (row of visibleRows(); track row) {
+        <tr [formGroup]="row" [class.changed]="changedRowIds().has(row.get('id')?.value)">
+          @if (showAvatar()) {
+            <td class="avatar">
+              <app-player-avatar [name]="row.get('name')?.value ?? ''" [photoUrl]="row.get('photoUrl')?.value" [size]="32" />
+            </td>
+          }
+          <td class="name">
+            <input type="text" formControlName="name" placeholder="Enter name" [maxlength]="playerNameMaxLength"
+                   [class.invalid]="playerFieldError(row.get('name'))" />
+            @if (playerFieldError(row.get('name')); as error) {
+              <div class="input-error">{{ error }}</div>
+            }
+          </td>
+
+          <td class="rating">
+            <input type="number" formControlName="rating" placeholder="1-10"
+                   [class.invalid]="playerFieldError(row.get('rating'))" />
+            @if (playerFieldError(row.get('rating')); as error) {
+              <div class="input-error">{{ error }}</div>
+            }
+          </td>
+
+          <td class="email">
+            <input type="email" formControlName="email" placeholder="email"
+                   [class.invalid]="playerFieldError(row.get('email'))" />
+            @if (playerFieldError(row.get('email')); as error) {
+              <div class="input-error">{{ error }}</div>
+            }
+          </td>
+
+          <td class="guest">
+            @if (guestColumn() === 'edit') {
+              <input type="checkbox" formControlName="isGuest" />
+            } @else if (row.get('isGuest')?.value) {
+              <span class="guest-label">Guest</span>
+            }
+          </td>
+
+          @if (allowAddRemoveRows()) {
+            <td class="delete-row">
+              <button type="button" (click)="removeRow.emit(rows().controls.indexOf(row))" [disabled]="rows().length === 1" title="Delete row">
+                <img width="20px" height="20px" alt="trash" src="assets/icons/trash.svg">
+              </button>
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

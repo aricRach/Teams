@@ -8,7 +8,9 @@ import {createMutation} from '../../shared/optimistic/run-optimistic';
 import {Statistics, PLAYER_NAME_MAX_LENGTH} from '../../players/models/player.model';
 import {Router} from '@angular/router';
 import {NavigationService} from '../../shared/navigation/navigation.service';
-import {FormArray, FormBuilder, Validators} from '@angular/forms';
+import {FormArray, FormBuilder, FormGroup, Validators} from '@angular/forms';
+import {findDuplicateNamesAndEmails} from '../utils/unique-names-emails.util';
+import {notBlankValidator} from '../../shared/players-table/utils/not-blank.validator';
 
 export interface NewPlayer {
   name: string;
@@ -47,19 +49,11 @@ export class RegisterPlayersService {
     players: this.fb.array([this.createPlayerRow()])
   }))
 
-  players = linkedSignal(() => this.form().get('players') as FormArray)
-
-  columns = signal([
-    {name: 'Name', isRequired: true},
-    {name: 'Rating', isRequired: true},
-    {name: 'Email', isRequired: false},
-    {name: 'Guest', isRequired: false},
-    {name: '', isRequired: false},
-  ])
+  players = linkedSignal(() => this.form().get('players') as FormArray<FormGroup>)
 
   createPlayerRow() {
     return this.fb.group({
-      name: ['', [Validators.required, Validators.maxLength(PLAYER_NAME_MAX_LENGTH)]],
+      name: ['', [Validators.required, notBlankValidator, Validators.maxLength(PLAYER_NAME_MAX_LENGTH)]],
       rating: ['', [Validators.required, Validators.min(1), Validators.max(10)]],
       email: ['', Validators.email],
       isGuest: [false]
@@ -89,42 +83,10 @@ export class RegisterPlayersService {
     }
   }
 
-  checkUniqueNamesAndEmails(players: NewPlayer[]): {isValid: boolean, duplicates: string} {
-    const seenNames = new Set<string>();
-    const seenEmails = new Set<string>();
-    const duplicates: string[] = [];
-
-    players.forEach((p, idx) => {
-      const nameKey = p.name?.trim().toLowerCase();
-      const emailKey = p.email?.trim().toLowerCase();
-
-      if (nameKey && seenNames.has(nameKey)) {
-        duplicates.push(`Duplicate name "${p.name}" at row ${idx + 1}`);
-      }
-      seenNames.add(nameKey);
-
-      if (emailKey && seenEmails.has(emailKey)) {
-        duplicates.push(`Duplicate email "${p.email}" at row ${idx + 1}`);
-      }
-      if (emailKey) seenEmails.add(emailKey);
-    });
-
-    if (duplicates.length) {
-      return {
-        isValid: false,
-        duplicates: duplicates.join('\n')
-      };
-    }
-    return {
-      isValid: true,
-      duplicates: ''
-    };
-  }
-
   async addNewPlayers(newPlayersDetails: NewPlayer[]) {
-    const uniqueCheck = this.checkUniqueNamesAndEmails(newPlayersDetails);
-    if(!uniqueCheck.isValid) {
-      this.popupsService.addErrorPopOut(uniqueCheck.duplicates);
+    const duplicates = findDuplicateNamesAndEmails(newPlayersDetails);
+    if (duplicates.length) {
+      this.popupsService.addErrorPopOut(duplicates.join('\n'));
       return;
     }
     await this.registerPlayers.run(newPlayersDetails);

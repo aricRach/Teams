@@ -3,19 +3,17 @@ import {FormLayoutComponent} from '../../shared/layouts/form-layout/form-layout.
 import {ReactiveFormsModule} from '@angular/forms';
 
 import {RegisterPlayersService} from '../services/register-players.service';
-import {PLAYER_NAME_MAX_LENGTH} from '../../players/models/player.model';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {PlayersTableComponent} from '../../shared/players-table/players-table.component';
 
 @Component({
   selector: 'app-register-players',
-  imports: [ReactiveFormsModule, FormLayoutComponent],
+  imports: [ReactiveFormsModule, FormLayoutComponent, PlayersTableComponent],
   templateUrl: './register-players.component.html',
-  styleUrl: './register-players.component.scss',
   providers: [RegisterPlayersService]
 })
 export class RegisterPlayersComponent implements OnInit{
 
-  readonly playerNameMaxLength = PLAYER_NAME_MAX_LENGTH;
   private destroyRef = inject(DestroyRef);
 
   registerPlayersService = inject(RegisterPlayersService)

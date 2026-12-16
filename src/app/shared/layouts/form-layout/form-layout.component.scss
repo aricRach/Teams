@@ -4,6 +4,10 @@
   @include layouts.frame;
   max-width: var(--layout-form);
   margin-inline: auto;
+
+  &.wide {
+    max-width: var(--layout-data);
+  }
 }
 
 .form-layout-title {

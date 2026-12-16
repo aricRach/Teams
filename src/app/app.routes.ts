@@ -178,6 +178,13 @@ export const routes: Routes = [
             ]
           },
           {
+            path: 'edit-all-players',
+            loadComponent: () => import('./manage-players/edit-all-players/edit-all-players.component').then(m => m.EditAllPlayersComponent),
+            canActivate: [groupAdminGuard, protectedPageGuard],
+            canDeactivate: [exitFormGuard],
+            data: { breadcrumb: 'Edit All Players' },
+          },
+          {
             path: 'reactivate-players',
             loadComponent: () =>
               import('./manage-players/reactivate-players/reactivate-players.component').then(
