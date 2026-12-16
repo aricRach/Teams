@@ -12,7 +12,9 @@ export const exitFormGuard: CanDeactivateFn<unknown> = (component: any) => {
   const navigationService = inject(NavigationService);
   const isGenericForm = !!component.genericForm;
   const isInProgress = navigationService.isLocked();
-  const isFormDirty = isGenericForm && component.genericForm.form()?.dirty && !component.genericForm.isSubmitted();
+  // A page with its own form can say it has unsaved edits by exposing hasUnsavedChanges() (Edit All Players).
+  const hasUnsavedChanges = !!component.hasUnsavedChanges?.();
+  const isFormDirty = (isGenericForm && component.genericForm.form()?.dirty && !component.genericForm.isSubmitted()) || hasUnsavedChanges;
   if (isInProgress || isFormDirty) {
     // Locked navigation means something is running on the page (a live game, a draft session).
     const dialog = isInProgress
