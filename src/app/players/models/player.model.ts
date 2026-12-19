@@ -27,6 +27,8 @@ export interface Statistics {
   ownGoals: number;
   /** Matches the player's team finished with 0 goals conceded. */
   cleanSheets: number;
+  /** Goals that put the player's team ahead for good in a match they won. */
+  winningGoals: number;
 }
 
 

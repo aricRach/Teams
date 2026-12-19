@@ -3,6 +3,7 @@ import {AllMatchDataService} from '../../match-event-manager/services/all-match-
 import {Statistics} from '../../players/models/player.model';
 import {compareDates, formatDateToString} from '../../utils/date-utils';
 import {buildMatchSummaries, MatchSummary} from '../utils/match-summary.util';
+import {winningGoalPlayerId} from '../utils/winning-goal.util';
 import {buildLeagueDays, LeagueDay} from '../utils/championships.util';
 
 @Injectable({providedIn: 'root'})
@@ -61,6 +62,9 @@ export class ComputedStatisticsService {
           isDraw ? stats.draws++ : stats.loses++;
           this.addConceded(stats, match.wonTeamScore);
         }
+
+        const winningScorerId = winningGoalPlayerId(match);
+        if (winningScorerId) this.getOrInitStats(result, winningScorerId, dateKey).winningGoals++;
       }
 
       for (const goal of playerGoals) {
@@ -92,7 +96,7 @@ export class ComputedStatisticsService {
     if (!result.has(playerId)) result.set(playerId, new Map());
     const playerMap = result.get(playerId)!;
     if (!playerMap.has(dateKey)) {
-      playerMap.set(dateKey, {goals: 0, wins: 0, loses: 0, draws: 0, games: 0, goalsConceded: 0, scoredGames: 0, ownGoals: 0, cleanSheets: 0});
+      playerMap.set(dateKey, {goals: 0, wins: 0, loses: 0, draws: 0, games: 0, goalsConceded: 0, scoredGames: 0, ownGoals: 0, cleanSheets: 0, winningGoals: 0});
     }
     return playerMap.get(dateKey)!;
   }

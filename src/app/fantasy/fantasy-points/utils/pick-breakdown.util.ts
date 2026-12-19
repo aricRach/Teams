@@ -1,4 +1,4 @@
-import {CAPTAIN_MULTIPLIER, CLEAN_SHEET_POINTS, GOAL_POINTS, PickScore, WIN_POINTS} from '../../utils/fantasy-points.util';
+import {CAPTAIN_MULTIPLIER, CLEAN_SHEET_POINTS, DECISIVE_GOAL_POINTS, GOAL_POINTS, PickScore, WIN_POINTS} from '../../utils/fantasy-points.util';
 
 /** e.g. "Dan: 2 goals ×3 = 6 · 1 win ×2 = 2 → 8 ×2 captain = 16 pts". */
 export function describePickPoints(score: PickScore): string {
@@ -6,6 +6,9 @@ export function describePickPoints(score: PickScore): string {
 
   const parts: string[] = [];
   if (score.goals) parts.push(`${plural(score.goals, 'goal')} ×${GOAL_POINTS} = ${score.goals * GOAL_POINTS}`);
+  if (score.decisiveGoals) {
+    parts.push(`${plural(score.decisiveGoals, 'decisive goal')} ×${DECISIVE_GOAL_POINTS} = ${score.decisiveGoals * DECISIVE_GOAL_POINTS}`);
+  }
   if (score.wins) parts.push(`${plural(score.wins, 'win')} ×${WIN_POINTS} = ${score.wins * WIN_POINTS}`);
   if (score.cleanSheets) {
     parts.push(`${plural(score.cleanSheets, 'clean sheet')} ×${CLEAN_SHEET_POINTS} = ${score.cleanSheets * CLEAN_SHEET_POINTS}`);

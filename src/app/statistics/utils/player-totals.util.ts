@@ -8,7 +8,7 @@ export interface PlayerTotals extends Statistics {
 }
 
 export function emptyStatistics(): Statistics {
-  return { goals: 0, wins: 0, loses: 0, draws: 0, games: 0, goalsConceded: 0, scoredGames: 0, ownGoals: 0, cleanSheets: 0 };
+  return { goals: 0, wins: 0, loses: 0, draws: 0, games: 0, goalsConceded: 0, scoredGames: 0, ownGoals: 0, cleanSheets: 0, winningGoals: 0 };
 }
 
 /** Adds up a player's game days in `dates`. Avg performance is the average of the game-day scores. */

@@ -2,6 +2,8 @@ import {FantasyPick} from '../services/fantasy-api.service';
 import {Statistics} from '../../players/models/player.model';
 
 export const GOAL_POINTS = 3;
+/** Bonus on top of GOAL_POINTS for the goal that put the winning team ahead for good. */
+export const DECISIVE_GOAL_POINTS = 2;
 export const WIN_POINTS = 2;
 export const CLEAN_SHEET_POINTS = 1;
 export const CAPTAIN_MULTIPLIER = 2;
@@ -21,6 +23,7 @@ export interface PickScore {
   isCaptain: boolean;
   played: boolean;
   goals: number;
+  decisiveGoals: number;
   wins: number;
   cleanSheets: number;
   /** Points before the captain bonus. */
@@ -35,16 +38,19 @@ export function scorePicks(pick: FantasyPick, date: string, context: ScoringCont
     const stats = context.statsMap.get(playerId)?.get(date);
     const played = !!stats && stats.games > 0;
     const goals = played ? stats.goals ?? 0 : 0;
+    const decisiveGoals = played ? stats.winningGoals ?? 0 : 0;
     const wins = played ? stats.wins ?? 0 : 0;
     const cleanSheets = played ? stats.cleanSheets ?? 0 : 0;
     const isCaptain = playerId === pick.captain;
-    const basePoints = goals * GOAL_POINTS + wins * WIN_POINTS + cleanSheets * CLEAN_SHEET_POINTS;
+    const basePoints = goals * GOAL_POINTS + decisiveGoals * DECISIVE_GOAL_POINTS
+      + wins * WIN_POINTS + cleanSheets * CLEAN_SHEET_POINTS;
     return {
       playerId,
       playerName: context.playerNames.get(playerId) ?? 'Unknown player',
       isCaptain,
       played,
       goals,
+      decisiveGoals,
       wins,
       cleanSheets,
       basePoints,

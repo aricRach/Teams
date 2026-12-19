@@ -12,6 +12,7 @@ function makeStats(overrides: Partial<Statistics> = {}): Statistics {
     scoredGames: 0,
     ownGoals: 0,
     cleanSheets: 0,
+    winningGoals: 0,
     ...overrides,
   };
 }
