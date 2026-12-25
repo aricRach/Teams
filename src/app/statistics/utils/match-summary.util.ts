@@ -13,13 +13,13 @@ export interface MatchSummary {
   winningGoalPlayerId: string | null;
 }
 
-/** Completed matches, oldest first. */
-export function buildMatchSummaries(matches: MatchRecord[]): MatchSummary[] {
+/** Completed matches, oldest first. `toDateKey` decides which day a match belongs to (default: the device's local day). */
+export function buildMatchSummaries(matches: MatchRecord[], toDateKey: (date: Date) => string = formatDateToString): MatchSummary[] {
   return matches
     .filter(match => match.status === 'completed' && match.createdAt?.seconds)
     .sort((first, second) => first.createdAt.seconds - second.createdAt.seconds)
     .map(match => ({
-      dateKey: formatDateToString(new Date(match.createdAt.seconds * 1000)),
+      dateKey: toDateKey(new Date(match.createdAt.seconds * 1000)),
       winners: match.winnerPlayerIds || [],
       losers: match.loserPlayerIds || [],
       isDraw: match.gameStatus === 'draw',

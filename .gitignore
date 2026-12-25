@@ -48,6 +48,7 @@ Thumbs.db
 /firebase scripts
 
 rules.md
+firestore.rules
 
 # Claude Code personal settings
 .claude/settings.local.json

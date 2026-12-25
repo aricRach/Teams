@@ -50,12 +50,12 @@ function buildLeagueDay(dateKey: string, matches: MatchRecord[]): LeagueDay | nu
   return { dateKey, championIds: [...championIds], playerIds: [...playerIds] };
 }
 
-/** Every date whose completed league matches crowned a champion. */
-export function buildLeagueDays(matches: MatchRecord[]): LeagueDay[] {
+/** Every date whose completed league matches crowned a champion. `toDateKey` decides which day a match belongs to. */
+export function buildLeagueDays(matches: MatchRecord[], toDateKey: (date: Date) => string = formatDateToString): LeagueDay[] {
   const matchesByDate = new Map<string, MatchRecord[]>();
   for (const match of matches) {
     if (match.mode !== 'league' || match.status !== 'completed' || !match.winner || !match.loser || !match.createdAt?.seconds) continue;
-    const dateKey = formatDateToString(new Date(match.createdAt.seconds * 1000));
+    const dateKey = toDateKey(new Date(match.createdAt.seconds * 1000));
     const dayMatches = matchesByDate.get(dateKey);
     if (dayMatches) dayMatches.push(match); else matchesByDate.set(dateKey, [match]);
   }
