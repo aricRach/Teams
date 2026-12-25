@@ -1,0 +1,17 @@
+{
+  // Remote Teams MCP server: Claude custom connectors sign in with Google and read their own groups.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "teams-mcp",
+  "main": "src/worker/worker.ts",
+  "compatibility_date": "2026-12-01",
+  // global_fetch_strictly_public: needed for Client ID Metadata Documents (SSRF protection).
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // OAuth clients, grants and tokens. Wrangler creates the namespace on the first deploy.
+  "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+  "workers_dev": true,
+  // One public address only: the OAuth resource is tied to the URL a request comes in on.
+  "preview_urls": false,
+  "observability": { "enabled": true }
+  // Secrets (not in the repo): FIREBASE_API_KEY, FIREBASE_PROJECT_ID, FIREBASE_AUTH_DOMAIN.
+  // Set them with `npx wrangler secret put <NAME>`, and in .dev.vars for `wrangler dev`.
+}

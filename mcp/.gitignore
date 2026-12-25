@@ -1,0 +1,6 @@
+node_modules
+# The Firebase refresh token from `npm run login`. The repo is public: never commit it.
+.token
+.env
+.dev.vars
+.wrangler
