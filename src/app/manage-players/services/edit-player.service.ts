@@ -6,6 +6,7 @@ import {FormGroup, Validators} from '@angular/forms';
 import {ManagePlayersService} from './manage-players.service';
 import {MediaService} from '../../media/media.service';
 import {PlayersApiService} from '../../players/players-api.service';
+import {PlayerPhotoApiService} from './player-photo-api.service';
 import {createMutation} from '../../shared/optimistic/run-optimistic';
 import {playerPhotoUrl} from '../edit-player/utils/player-photo-url.util';
 
@@ -16,6 +17,7 @@ export class EditPlayerService {
   managePlayersService = inject(ManagePlayersService);
   private mediaService = inject(MediaService);
   private playersApiService = inject(PlayersApiService);
+  private playerPhotoApiService = inject(PlayerPhotoApiService);
   private popupsService = inject(PopupsService);
 
   // @ts-ignore
@@ -25,14 +27,16 @@ export class EditPlayerService {
   isSavingDetails = this.playersService.updatePlayerDetails.pending;
   isDeleting = this.playersService.setPlayerActiveStatus.pending;
 
-  // Uploads to the group's players folder on Cloudinary, then saves the cropped URL on the player.
+  // Uploads to the group's players folder on Cloudinary, then saves the cropped URL on the player and deletes the old photo.
   readonly changePhoto = createMutation({
     run: async (player: Player, file: File) => {
       const groupId = this.playersService.selectedGroup().id;
       const uploaded = await this.mediaService.upload(file, `groups/${groupId}/players`);
       if (!uploaded?.secure_url) throw new Error(uploaded?.error?.message ?? 'Upload failed');
       const photoUrl = playerPhotoUrl(uploaded.secure_url);
-      await this.playersApiService.setPlayerPhoto(groupId, player.id, photoUrl);
+      const oldPhotoUrl = await this.playersApiService.setPlayerPhoto(groupId, player.id, photoUrl);
+      // In the background: the new photo is already saved.
+      if (oldPhotoUrl) void this.playerPhotoApiService.deleteUnusedPhoto(groupId, player.id, oldPhotoUrl);
       return photoUrl;
     },
     onSuccess: (photoUrl, player) => {

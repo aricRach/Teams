@@ -47,7 +47,8 @@ export class PlayersApiService {
     // so a save never reports success while some players weren't written.
     const batch = writeBatch(this.firestore);
     for (const player of players) {
-      const { statistics, ...playerData } = player;
+      // photoUrl is saved only by setPlayerPhoto: a stale one from here would point to a deleted photo.
+      const { statistics, photoUrl, ...playerData } = player;
       batch.update(doc(this.firestore, `groups/${groupId}/players/${player.id}`), playerData);
     }
 
@@ -133,11 +134,13 @@ export class PlayersApiService {
     return await setDoc(ratingDocRef, ratingData);
   }
 
-  async setPlayerPhoto(groupId: string, playerId: string, photoUrl: string) {
+  /** Saves the player's new photo and returns the one it replaced, if any. */
+  async setPlayerPhoto(groupId: string, playerId: string, photoUrl: string): Promise<string | undefined> {
     const playerSnapshot = await this.getPlayerSnapshot(groupId, playerId);
     if (playerSnapshot.empty) throw new Error(`Player ${playerId} not found`);
     const playerRef = doc(this.firestore, `groups/${groupId}/players/${playerSnapshot.docs[0].id}`);
-    return updateDoc(playerRef, {photoUrl});
+    await updateDoc(playerRef, {photoUrl});
+    return playerSnapshot.docs[0].data()['photoUrl'];
   }
 
   async setPlayerActiveStatus(groupId: string, playerId: string, isActive: boolean) {
