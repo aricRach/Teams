@@ -20,6 +20,14 @@ export interface PlayerSummary {
   name: string;
   isActive: boolean;
   isGuest: boolean;
+  /** As saved: teamA–teamD, or anything else for the bench. Read it with the helpers in current-teams.ts. */
+  team?: string;
+}
+
+/** The team to save for a player: teamA–teamD, or allPlayers for the bench. */
+export interface PlayerTeam {
+  playerId: string;
+  team: string;
 }
 
 export type GroupMatch = MatchRecord & { id: string };
@@ -30,6 +38,7 @@ export interface PlayerRating {
   rating: number | null;
   isActive: boolean;
   isGuest: boolean;
+  team?: string;
 }
 
 export interface FantasyDay {
@@ -84,6 +93,23 @@ export class FirestoreClient {
     await this.commitMatchWrite(groupId, matchId, {
       fields: {}, exists: true, fieldPaths: [],
       extraTransforms: [{ fieldPath: 'goals', appendMissingElements: { values: [encodeValue(goal)] } }],
+    });
+  }
+
+  /**
+   * Moves players between teams, all or none. Only `team` is written, never the whole player doc,
+   * so a rating or photo changed meanwhile is kept.
+   */
+  async updatePlayerTeams(groupId: string, playerTeams: PlayerTeam[]): Promise<void> {
+    await this.request(':commit', {
+      method: 'POST',
+      body: JSON.stringify({
+        writes: playerTeams.map(({ playerId, team }) => ({
+          update: { name: `${this.documentsRoot}/groups/${groupId}/players/${playerId}`, fields: encodeFields({ team }) },
+          updateMask: { fieldPaths: ['team'] },
+          currentDocument: { exists: true },
+        })),
+      }),
     });
   }
 
@@ -151,6 +177,7 @@ export class FirestoreClient {
       name: String(player['name'] ?? 'Unknown player'),
       isActive: player['isActive'] !== false,
       isGuest: player['isGuest'] === true,
+      team: player['team'] as string | undefined,
     }));
   }
 
@@ -165,6 +192,7 @@ export class FirestoreClient {
       rating: typeof player['rating'] === 'number' ? player['rating'] : null,
       isActive: player['isActive'] !== false,
       isGuest: player['isGuest'] === true,
+      team: player['team'] as string | undefined,
     }));
   }
 
@@ -235,6 +263,6 @@ export class FirestoreClient {
 
 export class FirestoreError extends Error {
   constructor(readonly status: number, body: string) {
-    super(status === 403 ? 'Firestore refused this (security rules). Writing matches needs you in the group\'s admins list.' : `Firestore error ${status}: ${body}`);
+    super(status === 403 ? 'Firestore refused this (security rules). Changing a group\'s data needs you to be its owner or in its admins list.' : `Firestore error ${status}: ${body}`);
   }
 }

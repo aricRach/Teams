@@ -1,6 +1,6 @@
 # Teams MCP server
 
-Lets Claude answer questions about your football groups, and lets admins add and fix matches.
+Lets Claude answer questions about your football groups, and lets admins set the teams and add and fix matches.
 
 - Live: `https://teams-mcp.teams-rach.workers.dev/mcp` (Cloudflare Worker)
 - Runs as the signed-in user (their Firebase token), so Firestore rules apply.
@@ -16,12 +16,14 @@ Works in the Claude web, desktop and mobile apps.
 | Tool | What it does |
 |---|---|
 | `list_my_groups` | Your groups and your role |
+| `get_current_teams` | The teams saved on the Teams page, and the bench |
 | `get_matches` | Matches on one date (Israel time) |
 | `get_match_history` | All matches over a range of game days |
 | `get_player_stats` | Player Stats page numbers (last 5 / 10 / all game days) |
 | `get_fantasy` | Fantasy leaderboard and one day's picks with points |
 | `get_team_of_the_week` | The saved team of the week |
-| `get_player_ratings` | Skill ratings, admins only, for balancing teams |
+| `get_player_ratings` | Skill ratings and current team, admins only, for balancing teams |
+| `set_teams` | Admins: change the teams on the Teams page (not during a live game) |
 | `add_match` | Admins: add a finished match (like Add game) |
 | `edit_match` | Admins: change lineups or goals, or void a match (live game: goals only) |
 | `start_match` | Admins: start a live game from the chat |
@@ -30,6 +32,7 @@ Works in the Claude web, desktop and mobile apps.
 
 Writes check the user is an admin, and the Firestore rules check again. Claude asks before saving.
 Added and ended matches are saved exactly like the app's, so stats, leaders and fantasy count them right away.
+After `set_teams`, refresh any open app page: saving from a stale page overwrites the new teams.
 
 ## Live games from the chat
 
@@ -72,7 +75,7 @@ npm run login            # Google sign-in, saves .token
 ## Code
 
 - `src/tools/`: one file per tool, registered in `src/server.ts`
-- `src/firestore.ts`: Firestore REST reads, strips emails
+- `src/firestore.ts`: Firestore REST reads and writes, strips emails
 - `src/membership.ts`: refuses groups you're not in
 - `src/worker/`: Cloudflare Worker, OAuth and the sign-in page
 - Stats come from the app's own utils (`src/app/statistics/utils`, `src/app/fantasy/utils`)

@@ -29,7 +29,7 @@ export interface MatchResult {
   goals: MatchGoal[];
 }
 
-const TEAM_KEYS = ['teamA', 'teamB', 'teamC', 'teamD'];
+export const TEAM_KEYS = ['teamA', 'teamB', 'teamC', 'teamD'];
 
 /** 'A', 'team b' or a team name (current or as saved that day) -> 'teamA'. */
 export function resolveTeamKey(team: string, aliases: Record<string, string>): string {
