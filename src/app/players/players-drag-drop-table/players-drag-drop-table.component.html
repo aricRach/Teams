@@ -34,13 +34,13 @@
         }
         @if (availableSlots().length === 1) {
         @let isPlaying = teamSlots()[teamKey] === availableSlots()[0];
-        <div class="slot-selector">
+        <div class="slot-selector" data-tour="game-playing">
           <button type="button" class="play-toggle" [class.active]="isPlaying" [attr.aria-pressed]="isPlaying"
             [disabled]="isSlotButtonDisabled(teamKey, availableSlots()[0])"
             (click)="setTeamSlot(teamKey, isPlaying ? null : availableSlots()[0])">{{ isPlaying ? '✓ Playing' : 'Play' }}</button>
         </div>
         } @else if (availableSlots().length > 1) {
-        <div class="slot-selector">
+        <div class="slot-selector" data-tour="game-playing">
           @for (slot of availableSlots(); track slot) {
           <button type="button" [class.active]="teamSlots()[teamKey] === slot"
             [disabled]="isSlotButtonDisabled(teamKey, slot)" (click)="setTeamSlot(teamKey, slot)">G{{ slot }}</button>

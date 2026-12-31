@@ -14,7 +14,7 @@
 
 <div class="games-row">
   @for (vm of slotViewModels(); track vm.slot) {
-  <app-game-slot-panel [slot]="vm.slot" [teamKeys]="vm.teamKeys" [ready]="vm.ready"
+  <app-game-slot-panel data-tour="game-timer" [slot]="vm.slot" [teamKeys]="vm.teamKeys" [ready]="vm.ready"
     [live]="vm.live" [liveMatch]="vm.liveMatch" [score]="vm.score" [scorers]="vm.scorers"
     [aliases]="aliases()" [colors]="colors()" [singleSlot]="availableSlots().length === 1" [canEditGoals]="vm.canEditGoals"
     (removeGoal)="removeGoal.emit({ slot: vm.slot, goal: $event })"

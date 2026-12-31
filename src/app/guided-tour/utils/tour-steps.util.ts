@@ -5,16 +5,13 @@ export type TourRole = 'member' | 'admin';
 export interface TourStep {
   /** Matches the `data-tour` attribute of the item in the template, and is saved once the tip was seen. */
   id: string;
-  /** The page the tip belongs to; 'any' is shown before the first page's tips. */
-  page: TourPage | 'any';
+  page: TourPage;
   text: string;
   /** Who gets the tip; everyone when left out. Admins are members too. */
   role?: TourRole;
 }
 
 export const TOUR_STEPS: TourStep[] = [
-  {id: 'main-menu', page: 'any', text: 'Move between Teams, Statistics, Matches and more from here.'},
-
   {id: 'statistics-overview', page: 'statistics', text: "Everyone's goals, wins and more, for one game day or all of them."},
   {id: 'statistics-team-of-the-week', page: 'statistics', text: 'The best players of the selected game day.'},
   {id: 'statistics-players', page: 'statistics', text: 'Pick a player to see their stats, or add more to compare.'},
@@ -38,8 +35,8 @@ export const TOUR_STEPS: TourStep[] = [
   {id: 'game-team-builder', page: 'game', role: 'admin', text: 'Set up the teams here before you start.'},
   {id: 'game-mode', page: 'game', role: 'admin', text: 'Quick for regular games, League to keep a table for the day.'},
   {id: 'game-team-count', page: 'game', role: 'admin', text: 'How many teams are playing today.'},
-
-  {id: 'manage-players', page: 'players', role: 'admin', text: 'Add, edit or bring back players. Some pages ask for the admin code.'},
+  {id: 'game-playing', page: 'game', role: 'admin', text: 'Mark the two teams that play the next game.'},
+  {id: 'game-timer', page: 'game', role: 'admin', text: 'Once two teams are picked, the timer shows here. Start begins the game and End saves its result.'},
 
   {
     id: 'draft-captains', page: 'create-draft-session', role: 'admin',
@@ -48,9 +45,9 @@ export const TOUR_STEPS: TourStep[] = [
   {id: 'draft-snake', page: 'create-draft-session', role: 'admin', text: "Reverses the pick order every round, so it's fairer."},
 ];
 
-/** The page's tips this user may get, with the main menu tip first. */
+/** The page's tips this user may get. */
 export function stepsForPage(page: TourPage, isMember: boolean, isAdmin: boolean): TourStep[] {
-  return TOUR_STEPS.filter(step => (step.page === 'any' || step.page === page) && hasRole(step, isMember, isAdmin));
+  return TOUR_STEPS.filter(step => step.page === page && hasRole(step, isMember, isAdmin));
 }
 
 function hasRole(step: TourStep, isMember: boolean, isAdmin: boolean): boolean {

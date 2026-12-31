@@ -10,7 +10,7 @@ import {SpinnerService} from '../spinner.service';
 import {readSeenStepIds, saveSeenStepIds} from './utils/seen-steps.util';
 import {tourPageFromUrl} from './utils/tour-page.util';
 import {stepsForPage, TourStep} from './utils/tour-steps.util';
-import {findTourTarget, measureTourTarget, scrollToTourTarget} from './utils/tour-target.util';
+import {findTourTarget, scrollToTourTarget} from './utils/tour-target.util';
 
 const READY_CHECK_INTERVAL_MS = 400;
 /** Gives up after about 20 seconds; the tips are still unseen, so they show on the next visit. */
@@ -83,7 +83,7 @@ export class GuidedTourService {
   private updateHighlight() {
     const target = findTourTarget(this.steps()[this.stepIndex()].id);
     if (target) {
-      this.highlight.set(measureTourTarget(target));
+      this.highlight.set(target.getBoundingClientRect());
     } else {
       this.showStep(this.stepIndex() + 1); // the item is gone, so its tip stays unseen
     }
@@ -112,7 +112,7 @@ export class GuidedTourService {
     }
     scrollToTourTarget(target);
     this.stepIndex.set(nextIndex);
-    this.highlight.set(measureTourTarget(target));
+    this.highlight.set(target.getBoundingClientRect());
   }
 
   private markSeen(steps: TourStep[]) {
@@ -129,7 +129,7 @@ export class GuidedTourService {
       take(MAX_READY_CHECKS),
       map(() => this.stepsOnScreen()),
       pairwise(),
-      filter(([previous, current]) => this.isPageShown(current) && hasSameSteps(previous, current)),
+      filter(([previous, current]) => current.length > 0 && hasSameSteps(previous, current)),
       take(1),
       map(([, current]) => {
         const seenStepIds = readSeenStepIds();
@@ -143,11 +143,6 @@ export class GuidedTourService {
     if (!page) return [];
     return stepsForPage(page, this.playersService.isMember(), this.playersService.isAdmin())
       .filter(step => findTourTarget(step.id));
-  }
-
-  /** The main menu shows before the page's content has loaded, so it doesn't count. */
-  private isPageShown(steps: TourStep[]): boolean {
-    return steps.some(step => step.page !== 'any');
   }
 
   private isGameRunningHere(): boolean {

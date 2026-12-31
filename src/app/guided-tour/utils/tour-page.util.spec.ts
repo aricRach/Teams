@@ -6,8 +6,8 @@ describe('tourPageFromUrl', () => {
     expect(tourPageFromUrl('/home/group1/statistics/leaders?range=all')).toBe('statistics');
   });
 
-  it('has no tour on the forms under Manage Players', () => {
-    expect(tourPageFromUrl('/home/group1/players')).toBe('players');
+  it('has no tour on Manage Players or the forms under it', () => {
+    expect(tourPageFromUrl('/home/group1/players')).toBeNull();
     expect(tourPageFromUrl('/home/group1/players/register-players')).toBeNull();
   });
 

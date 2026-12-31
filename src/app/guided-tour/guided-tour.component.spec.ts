@@ -15,7 +15,6 @@ import {readSeenStepIds, saveSeenStepIds} from './utils/seen-steps.util';
   providers: [GuidedTourService],
   template: `
     <div [style.height.px]="heightAbove()"></div>
-    <div data-tour="main-menu" style="width: 200px; height: 40px">Menu</div>
     @if (showsContent()) {
       <button data-tour="game-team-builder">Team Builder</button>
       <div style="height: 3000px"></div>
@@ -78,12 +77,10 @@ describe('GuidedTourComponent', () => {
     await openPage();
     await wait();
     // 'game-mode' isn't on this page, so it isn't counted.
-    expect(progress()).toBe('1/3');
-    expect(tipText()).toContain('Move between Teams');
+    expect(progress()).toBe('1/2');
+    expect(tipText()).toContain('Set up the teams here');
     expect(document.activeElement?.textContent).toBe('OK');
 
-    click('.active-btn');
-    expect(tipText()).toContain('Set up the teams here');
     click('.active-btn');
     expect(tipText()).toContain('How many teams');
     await wait(100);
@@ -100,7 +97,7 @@ describe('GuidedTourComponent', () => {
 
     click('.active-btn');
     expect(tip()).toBeNull();
-    expect([...readSeenStepIds()]).toEqual(['main-menu', 'game-team-builder', 'game-team-count']);
+    expect([...readSeenStepIds()]).toEqual(['game-team-builder', 'game-team-count']);
   });
 
   it('skips the visible tips only, and replays them on request', async () => {
@@ -114,7 +111,7 @@ describe('GuidedTourComponent', () => {
     expect(tip()).toBeNull();
     fixture.debugElement.injector.get(GuidedTourService).replay();
     await wait(100);
-    expect(progress()).toBe('1/3');
+    expect(progress()).toBe('1/2');
   });
 
   it('waits for the content, the live game check and open dialogs', async () => {
@@ -149,7 +146,6 @@ describe('GuidedTourComponent', () => {
   it('centers the item even when it is already on screen, so a bottom bar cannot cover it', async () => {
     await openPage();
     await wait();
-    click('.active-btn');
     const target = document.querySelector('[data-tour="game-team-count"]')!;
     target.scrollIntoView({block: 'end'});
     click('.active-btn');
