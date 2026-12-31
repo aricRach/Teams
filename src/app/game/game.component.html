@@ -1,5 +1,5 @@
 <app-game-layout [loading]="playersService.isLoadingPlayers()" [teamCount]="gameService.teamCount()">
-  <a board-start class="team-builder-link" [routerLink]="gameService.teamBuilderUrl()">Team Builder →</a>
+  <a board-start class="team-builder-link" data-tour="game-team-builder" [routerLink]="gameService.teamBuilderUrl()">Team Builder →</a>
 
   @if(adminControlService.isAdminModeEnabled()) {
     <button board-center class="action-btn active-btn" (click)="adminControlService.cleanAdminControlState()">Revert admin mode</button>
@@ -7,13 +7,13 @@
 
   <!-- The layout hides its content while loading, so this row doesn't need the loading check. -->
   <div class="segmented-row">
-    <div class="segmented" [class.locked]="gameService.isSetupLocked()">
+    <div class="segmented" data-tour="game-mode" [class.locked]="gameService.isSetupLocked()">
       <button type="button" [class.active]="gameService.mode() === 'single'" [disabled]="gameService.isSetupLocked()"
         (click)="gameService.setMode('single')">Quick</button>
       <button type="button" [class.active]="gameService.mode() === 'league'" [disabled]="gameService.isSetupLocked()"
         (click)="gameService.setMode('league')">League</button>
     </div>
-    <div class="team-count-picker">
+    <div class="team-count-picker" data-tour="game-team-count">
       <span>Teams</span>
       <div class="segmented" [class.locked]="gameService.isSetupLocked()">
         @for (count of gameService.teamCountOptions; track count) {

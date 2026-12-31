@@ -5,14 +5,14 @@
   (scroll)="updateFades()">
   @for(tab of tabs(); track tab.link) {
     @if(tab.tooltip) {
-      <div [matTooltip]="tab.tooltip">
+      <div [matTooltip]="tab.tooltip" [attr.data-tour]="tab.tourId">
       <a class="active-btn link-btn statistic-link" [class.disabled]="tab.isDisabled"
          routerLinkActive="active"
          [routerLink]="tab.link" [queryParams]="tab.queryParams">{{tab.title}}</a>
       </div>
     }
     @else {
-      <a routerLinkActive="active" class="active-btn link-btn statistic-link" [routerLink]="tab.link" [queryParams]="tab.queryParams">{{tab.title}}</a>
+      <a [attr.data-tour]="tab.tourId" routerLinkActive="active" class="active-btn link-btn statistic-link" [routerLink]="tab.link" [queryParams]="tab.queryParams">{{tab.title}}</a>
     }
   }
 </section>

@@ -43,24 +43,28 @@ export class StatisticsService {
     return [
       {
         link: 'table',
+        tourId: 'statistics-overview',
         title: 'Overview',
         tooltip: '',
         isDisabled: false,
       },
       {
         link: 'team-of-the-week',
+        tourId: 'statistics-team-of-the-week',
         title: 'Team of the week',
         tooltip: '',
         isDisabled: false,
       },
       {
         link: 'players',
+        tourId: 'statistics-players',
         title: 'Players',
         tooltip: '',
         isDisabled: false,
       },
       {
         link: 'leaders',
+        tourId: 'statistics-leaders',
         title: 'Leaders',
         tooltip: '',
         isDisabled: false,

@@ -1,4 +1,4 @@
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ModalsService, PopupsService } from 'ui';
@@ -26,7 +26,7 @@ export class LiveMatchResumeService {
   private router = inject(Router);
 
   // The group page and the game page both check when the app opens on the game page.
-  private isChecking = false;
+  readonly isChecking = signal(false);
 
   private readonly discardMatches = createMutation({
     run: (groupId: string, matches: MatchRecord[]) =>
@@ -48,9 +48,9 @@ export class LiveMatchResumeService {
     if (liveGroupId && liveGroupId !== groupId) this.matchEventsService.stopTrackingLiveMatches();
 
     // Games already running on this device need nothing.
-    if (!groupId || !this.playersService.isAdmin() || this.isChecking || this.matchEventsService.hasAnyLiveMatch()) return;
+    if (!groupId || !this.playersService.isAdmin() || this.isChecking() || this.matchEventsService.hasAnyLiveMatch()) return;
 
-    this.isChecking = true;
+    this.isChecking.set(true);
     try {
       const { resumable, stale } = sortLiveMatches(await this.liveMatchResumeApiService.getLiveMatches(groupId), new Date());
       // Not awaited: they can't be resumed anyway, so a failure here shouldn't hold up the popup.
@@ -69,7 +69,7 @@ export class LiveMatchResumeService {
     } catch (error) {
       console.error('Failed to check for live games:', error);
     } finally {
-      this.isChecking = false;
+      this.isChecking.set(false);
     }
   }
 

@@ -1,6 +1,6 @@
 <p class="intro">Choose who plays and 2 to 4 captains. Each captain picks a team live, in a random order.</p>
 
-<section class="captains">
+<section class="captains" data-tour="draft-captains">
   <div class="section-head">
     <h2>{{ createDraftSessionService.captainsHeading() }}</h2>
   </div>
@@ -76,7 +76,7 @@
 </section>
 
 <section class="options">
-  <label class="snake-toggle">
+  <label class="snake-toggle" data-tour="draft-snake">
     <input type="checkbox" [checked]="createDraftSessionService.isSnakeMode()"
       (change)="createDraftSessionService.isSnakeMode.set($any($event.target).checked)">
     <span>

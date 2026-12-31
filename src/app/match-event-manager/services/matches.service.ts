@@ -12,12 +12,14 @@ export class MatchesService {
   readonly innerTabs= computed(() => ([
     {
       link: 'timeline',
+      tourId: 'matches-timeline',
       title: 'Timeline',
       tooltip: '',
       isDisabled: false,
     },
     {
       link: 'league',
+      tourId: 'matches-league',
       title: 'League',
       tooltip: '',
       isDisabled: false,
@@ -25,6 +27,7 @@ export class MatchesService {
     ...(
       this.playersService.isAdmin() ? [{
       link: 'manage-events',
+      tourId: 'matches-manage-events',
       title: 'Manage events',
       tooltip: '',
       isDisabled: false,

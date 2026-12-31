@@ -29,20 +29,20 @@
   }
 
   <div class="tools">
-    <div class="segmented view-toggle" role="group" aria-label="Show teams as">
+    <div class="segmented view-toggle" data-tour="teams-view" role="group" aria-label="Show teams as">
       @for (view of teamBuilderService.teamViewOptions; track view) {
       <button type="button" [class.active]="teamBuilderService.teamView() === view"
         (click)="teamBuilderService.setTeamView(view)">{{ view === 'pitch' ? 'Pitch' : 'List' }}</button>
       }
     </div>
-    <button type="button" class="action-btn active-btn" [disabled]="!teamBuilderService.hasPlayersInTeams() || teamBuilderService.shareImage.createImage.pending()"
+    <button type="button" data-tour="teams-share" class="action-btn active-btn" [disabled]="!teamBuilderService.hasPlayersInTeams() || teamBuilderService.shareImage.createImage.pending()"
       [class.is-pending]="teamBuilderService.shareImage.createImage.pending()" (click)="teamBuilderService.shareTeams()">📤 Share teams</button>
     @if (teamBuilderService.isAdmin()) {
     <button type="button" class="action-btn" [class.active-btn]="teamBuilderService.showRating()"
       [attr.aria-pressed]="teamBuilderService.showRating()" (click)="teamBuilderService.toggleRatings()">{{ teamBuilderService.ratingsButtonLabel() }}</button>
     }
     @if (teamBuilderService.canEdit()) {
-    <button type="button" class="action-btn active-btn" (click)="teamBuilderService.isBalanceConfirmVisible.set(true)">✨ Balance teams</button>
+    <button type="button" data-tour="teams-balance" class="action-btn active-btn" (click)="teamBuilderService.isBalanceConfirmVisible.set(true)">✨ Balance teams</button>
     <button type="button" class="action-btn" [disabled]="!teamBuilderService.hasPlayersInTeams()"
       (click)="teamBuilderService.isClearConfirmVisible.set(true)">Clear teams</button>
     }
@@ -70,7 +70,7 @@
             <button type="button" (click)="teamBuilderService.cancelRename()">Cancel</button>
           </div>
           } @else if (teamBuilderService.isAdmin()) {
-          <div class="team-name">
+          <div class="team-name" data-tour="teams-name-color">
             <h2 [title]="teamBuilderService.teamNames()[teamKey]">{{ teamBuilderService.teamNames()[teamKey] }}</h2>
             <button type="button" class="button-icon rename-btn" aria-label="Rename team" (click)="teamBuilderService.startRename(teamKey)">
               <img src="assets/icons/pencil.svg" alt="" height="16" width="16">
@@ -159,7 +159,7 @@
           <h2>Guests <span class="bench-count">{{ teamBuilderService.guestCount() }}</span></h2>
           <div class="guest-actions">
             @if (teamBuilderService.canEdit()) {
-            <button type="button" class="action-btn active-btn" (click)="teamBuilderService.isAddGuestOpen.set(true)">+ Add guest</button>
+            <button type="button" data-tour="teams-add-guest" class="action-btn active-btn" (click)="teamBuilderService.isAddGuestOpen.set(true)">+ Add guest</button>
             }
             @if (teamBuilderService.showClearGuests()) {
             <button type="button" class="action-btn" [disabled]="teamBuilderService.clearGuestsMutation.pending()"

@@ -24,6 +24,8 @@ export class HeaderComponent {
   isAdmin = input<boolean>(false);
   showShare = input<boolean>(false);
   share = output<void>();
+  showHelp = input<boolean>(false);
+  help = output<void>();
 
   openAdminControl() {
     // MatDialog directly (not ModalsService) so the height follows the content instead of a fixed box.
