@@ -11,6 +11,8 @@ import {MenuAction} from 'ui';
 import {AdminControlService} from '../user/admin-control.service';
 import {LiveMatchResumeService} from '../live-match-resume/live-match-resume.service';
 import {LiveGameBarComponent} from '../live-game-bar/live-game-bar.component';
+import {GuidedTourComponent} from '../guided-tour/guided-tour.component';
+import {GuidedTourService} from '../guided-tour/guided-tour.service';
 
 @Component({
   selector: 'app-main-page',
@@ -18,8 +20,10 @@ import {LiveGameBarComponent} from '../live-game-bar/live-game-bar.component';
     HeaderComponent,
     RouterOutlet,
     BreadcrumbsComponent,
-    LiveGameBarComponent
+    LiveGameBarComponent,
+    GuidedTourComponent
   ],
+  providers: [GuidedTourService],
   templateUrl: './main-page.component.html',
   standalone: true,
   styleUrl: './main-page.component.scss'
@@ -32,6 +36,7 @@ export class MainPageComponent implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private popupsService = inject(PopupsService);
   private liveMatchResumeService = inject(LiveMatchResumeService);
+  protected guidedTourService = inject(GuidedTourService);
 
   breadcrumbs = signal([]);
 

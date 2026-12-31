@@ -58,12 +58,12 @@ export class FantasyComponent {
 
   tabs = computed((): InnerTab[] => {
     const queryParams = {reload: this.reloadParam()};
-    const tab = (link: string, title: string): InnerTab => ({link, title, tooltip: '', isDisabled: false, queryParams});
+    const tab = (link: string, title: string, tourId: string): InnerTab => ({link, title, tourId, tooltip: '', isDisabled: false, queryParams});
     return [
-      ...(this.canDraft() ? [tab('draft', 'Draft')] : []),
-      tab('points', 'Points'),
-      tab('analytics', 'Leaderboard'),
-      ...(this.fantasyService.isAdmin() ? [tab('manage-fantasy-meta', 'Manage fantasy')] : []),
+      ...(this.canDraft() ? [tab('draft', 'Draft', 'fantasy-draft')] : []),
+      tab('points', 'Points', 'fantasy-points'),
+      tab('analytics', 'Leaderboard', 'fantasy-leaderboard'),
+      ...(this.fantasyService.isAdmin() ? [tab('manage-fantasy-meta', 'Manage fantasy', 'fantasy-manage')] : []),
     ];
   });
 }

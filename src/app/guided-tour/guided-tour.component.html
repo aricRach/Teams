@@ -1,0 +1,20 @@
+@if (guidedTourService.highlight(); as highlight) {
+  <div class="highlight" [style.top.px]="highlight.top" [style.left.px]="highlight.left"
+    [style.width.px]="highlight.width" [style.height.px]="highlight.height"></div>
+
+  <!-- The clear backdrop blocks taps on the page until OK or Skip. -->
+  <ng-template cdkConnectedOverlay [cdkConnectedOverlayOpen]="true" [cdkConnectedOverlayOrigin]="highlight"
+    [cdkConnectedOverlayPositions]="positions" [cdkConnectedOverlayPush]="true" [cdkConnectedOverlayViewportMargin]="12"
+    [cdkConnectedOverlayHasBackdrop]="true" cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+    [cdkConnectedOverlayDisableClose]="true">
+    <div class="tip" role="dialog" aria-modal="true" aria-label="Page tour" aria-describedby="guided-tour-text"
+      cdkTrapFocus cdkTrapFocusAutoCapture>
+      <p id="guided-tour-text" aria-live="polite">{{ guidedTourService.text() }}</p>
+      <div class="tip-actions">
+        <span class="progress">{{ guidedTourService.progress() }}</span>
+        <button type="button" class="skip" (click)="guidedTourService.skip()">Skip</button>
+        <button type="button" class="action-btn active-btn" cdkFocusInitial (click)="guidedTourService.confirmStep()">OK</button>
+      </div>
+    </div>
+  </ng-template>
+}

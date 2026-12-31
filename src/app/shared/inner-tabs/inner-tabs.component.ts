@@ -10,6 +10,8 @@ export interface InnerTab {
   tooltip: string;
   isDisabled: boolean;
   queryParams?: Params;
+  /** The guided tour tip that explains this tab. */
+  tourId?: string;
 }
 @Component({
   selector: 'app-inner-tabs',
